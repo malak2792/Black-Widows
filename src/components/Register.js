@@ -1,61 +1,80 @@
 import React, { useState } from "react";
-// انشاء حساب جديد
+
 function Register({ onSwitchToLogin }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("Student");
-  // دور المستخدم (طالب أو محاضر)
   const [universityId, setUniversityId] = useState("");
   const [department, setDepartment] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const clearFieldError = (fieldName) => {
+    setErrors((prev) => {
+      if (!prev[fieldName]) return prev;
+      return { ...prev, [fieldName]: "" };
+    });
+    if (successMessage) {
+      setSuccessMessage("");
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // تحقق من المدخلات
-    // trim تشيل مسافات
-    if (
-      !fullName.trim() ||
-      !email.trim() ||
-      !universityId.trim() ||
-      !department.trim() ||
-      !password ||
-      !confirmPassword
-    ) {
-      setIsError(true);
-      setMessage("Please fill in all required fields.");
+    setSuccessMessage("");
+
+    const newErrors = {};
+
+    if (!fullName.trim()) {
+      newErrors.fullName = "Please enter your full name.";
+    }
+
+        if (!email.trim()) {
+      newErrors.email = "Please enter your university email.";
+    } else if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      newErrors.email = "Please enter a valid email address.";
+    }
+
+    if (!universityId.trim()) {
+      newErrors.universityId = "Please enter your university ID.";
+    }
+
+    if (!department.trim()) {
+      newErrors.department = "Please enter your department.";
+    }
+
+    if (!password) {
+      newErrors.password = "Please enter a password.";
+    } else if (password.length < 6) {
+      newErrors.password = "Password must be at least 6 characters.";
+    }
+
+    if (!confirmPassword) {
+      newErrors.confirmPassword = "Please confirm your password.";
+    } else if (password && password !== confirmPassword) {
+      newErrors.confirmPassword =
+        "Password and Confirm Password do not match.";
+    }
+
+    if (!newErrors.email) {
+      const users = JSON.parse(localStorage.getItem("users")) || [];
+      const userExists = users.some(
+        (u) => u.email.toLowerCase() === email.trim().toLowerCase()
+      );
+      if (userExists) {
+        newErrors.email = "This university email is already registered.";
+      }
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
       return;
     }
 
-    // لا تقل عن 6 حروف
-    if (password.length < 6) {
-      setIsError(true);
-      setMessage("Password must be at least 6 characters.");
-      return;
-    }
-
-    // هي و التاكيد نفس الحاجه
-    if (password !== confirmPassword) {
-      setIsError(true);
-      setMessage("Password and Confirm Password do not match.");
-      return;
-    }
-
-    // هشوف اللي مدخلين قبل كده عشان اتجنب الاعاده
     const users = JSON.parse(localStorage.getItem("users")) || [];
-    const userExists = users.some(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase()
-    );
-
-    if (userExists) {
-      setIsError(true);
-      setMessage("This university email is already registered.");
-      return;
-    }
-
-    // شخص جديد
     const newUser = {
       name: fullName.trim(),
       email: email.trim(),
@@ -68,8 +87,8 @@ function Register({ onSwitchToLogin }) {
     users.push(newUser);
     localStorage.setItem("users", JSON.stringify(users));
 
-    setIsError(false);
-    setMessage("Account created successfully! You can now log in.");
+    setErrors({});
+    setSuccessMessage("Account created successfully! You can now log in.");
     setFullName("");
     setEmail("");
     setRole("Student");
@@ -82,42 +101,49 @@ function Register({ onSwitchToLogin }) {
   return (
     <div className="auth-card register-card">
       <h2 className="card-title">Create Account</h2>
-      <p className="card-subtitle">
-        Course Feedback &amp; Evaluation System
-      </p>
+      <p className="card-subtitle">Course Feedback &amp; Evaluation System</p>
 
-      {/* صندوق تنبيه احمر لو غلط اخضر لو صح */}
-      {message && (
-        <div className={`alert-box ${isError ? "error-box" : "success-box"}`}>
-          {message}
-        </div>
+      {successMessage && (
+        <div className="alert-box success-box">{successMessage}</div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <div className="form-group">
           <label htmlFor="reg-fullname">Full Name</label>
           <input
             id="reg-fullname"
             type="text"
             placeholder="e.g., Sara Ahmed"
+            className={errors.fullName ? "input-error" : ""}
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              clearFieldError("fullName");
+            }}
           />
+          {errors.fullName && (
+            <span className="field-error">{errors.fullName}</span>
+          )}
         </div>
 
-        {/* ايميل جامعي و الاسم */}
         <div className="form-group">
           <label htmlFor="reg-email">University Email</label>
           <input
             id="reg-email"
             type="email"
             placeholder="e.g., sara@uni.edu.eg"
+            className={errors.email ? "input-error" : ""}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clearFieldError("email");
+            }}
           />
+          {errors.email && (
+            <span className="field-error">{errors.email}</span>
+          )}
         </div>
 
-        {/* اختيار الدور والرقم الجامعي */}
         <div className="form-row-2">
           <div className="form-group">
             <label htmlFor="reg-role">Role</label>
@@ -138,25 +164,37 @@ function Register({ onSwitchToLogin }) {
               id="reg-id"
               type="text"
               placeholder="e.g., 20230145"
+              className={errors.universityId ? "input-error" : ""}
               value={universityId}
-              onChange={(e) => setUniversityId(e.target.value)}
+              onChange={(e) => {
+                setUniversityId(e.target.value);
+                clearFieldError("universityId");
+              }}
             />
+            {errors.universityId && (
+              <span className="field-error">{errors.universityId}</span>
+            )}
           </div>
         </div>
 
-        {/* اختيار القسم */}
         <div className="form-group">
           <label htmlFor="reg-dept">Department</label>
           <input
             id="reg-dept"
             type="text"
             placeholder="e.g., Computer Science"
+            className={errors.department ? "input-error" : ""}
             value={department}
-            onChange={(e) => setDepartment(e.target.value)}
+            onChange={(e) => {
+              setDepartment(e.target.value);
+              clearFieldError("department");
+            }}
           />
+          {errors.department && (
+            <span className="field-error">{errors.department}</span>
+          )}
         </div>
 
-        {/* كلمة المرور وتاكيد كلمه المرور */}
         <div className="form-row-2">
           <div className="form-group">
             <label htmlFor="reg-password">Password</label>
@@ -164,9 +202,16 @@ function Register({ onSwitchToLogin }) {
               id="reg-password"
               type="password"
               placeholder="Min 6 characters"
+              className={errors.password ? "input-error" : ""}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearFieldError("password");
+              }}
             />
+            {errors.password && (
+              <span className="field-error">{errors.password}</span>
+            )}
           </div>
 
           <div className="form-group">
@@ -175,19 +220,24 @@ function Register({ onSwitchToLogin }) {
               id="reg-confirm-password"
               type="password"
               placeholder="Re-enter password"
+              className={errors.confirmPassword ? "input-error" : ""}
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                clearFieldError("confirmPassword");
+              }}
             />
+            {errors.confirmPassword && (
+              <span className="field-error">{errors.confirmPassword}</span>
+            )}
           </div>
         </div>
 
-        {/* زرار انشاء الحساب */}
         <button type="submit" className="btn-primary">
           Create Account
         </button>
       </form>
 
-      {/* انتقال ل شاشه تسجيل الدخول */}
       <p className="switch-text">
         Already have an account?{" "}
         <button type="button" className="link-btn" onClick={onSwitchToLogin}>
