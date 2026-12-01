@@ -1,7 +1,22 @@
-import React from "react";
-// صفحه الملف الشخصي
-function Profile({ user, onLogout, onGoToLogin, onGoToRegister }) {
-  // لو مفيش حد مسجل دخول اعرض كارت التنبيه وزراير الدخول والتسجيل
+import React, { useState } from "react";
+
+function Profile({
+  user,
+  onLogout,
+  onGoToLogin,
+  onGoToRegister,
+  onUpdateProfile,
+}) {
+  // حاله التعديل وبيانات الفورم
+  const [isEditing, setIsEditing] = useState(false);
+  const [form, setForm] = useState({
+    name: "",
+    department: "",
+    universityId: "",
+  });
+  const [errors, setErrors] = useState({});
+  const [successMessage, setSuccessMessage] = useState("");
+
   if (!user) {
     return (
       <div className="auth-card profile-empty-card">
@@ -10,7 +25,6 @@ function Profile({ user, onLogout, onGoToLogin, onGoToRegister }) {
           Please login or create an account first to view your profile.
         </p>
 
-        {/* زرارين للانتقال لصفحه الدخول او انشاء حساب */}
         <div className="empty-actions">
           <button type="button" className="btn-primary" onClick={onGoToLogin}>
             Go to Login
@@ -27,47 +41,167 @@ function Profile({ user, onLogout, onGoToLogin, onGoToRegister }) {
     );
   }
 
+  // ابدا التعديل بالبيانات الحاليه
+  const handleStartEdit = () => {
+    setForm({
+      name: user.name || "",
+      department: user.department || "",
+      universityId: user.universityId || "",
+    });
+    setErrors({});
+    setSuccessMessage("");
+    setIsEditing(true);
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+
+    const newErrors = {};
+    if (!form.name.trim()) {
+      newErrors.name = "Please enter your full name.";
+    }
+    if (!form.department.trim()) {
+      newErrors.department = "Please enter your department.";
+    }
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+
+    onUpdateProfile({
+      name: form.name.trim(),
+      department: form.department.trim(),
+      universityId: form.universityId.trim(),
+    });
+
+    setIsEditing(false);
+    setSuccessMessage("Profile updated successfully.");
+  };
+
   return (
     <div className="auth-card profile-card">
-      {/* دايره الافاتار بتاخد اول حرف كابيتال من الاسم */}
       <div className="avatar-circle">
         {user.name ? user.name.charAt(0).toUpperCase() : "S"}
       </div>
-      {/* الاسم والدور والقسم */}
       <h2 className="card-title">{user.name}</h2>
       <p className="card-subtitle">
         {user.role || "Student"} • {user.department || "Computer Science"}
       </p>
 
-      {/* تفاصيل بيانات المستخدم */}
-      <div className="profile-info">
-        <div className="info-row">
-          <span className="info-label">University Email</span>
-          <span className="info-value">{user.email}</span>
-        </div>
-        {/* يظهر الرقم الجامعي لو موجود */}
-        {user.universityId && (
-          <div className="info-row">
-            <span className="info-label">University ID</span>
-            <span className="info-value">{user.universityId}</span>
-          </div>
-        )}
-        <div className="info-row">
-          <span className="info-label">Department</span>
-          <span className="info-value">
-            {user.department || "Computer Science"}
-          </span>
-        </div>
-        <div className="info-row">
-          <span className="info-label">Account Role</span>
-          <span className="info-value">{user.role || "Student"}</span>
-        </div>
-      </div>
+      {successMessage && (
+        <div className="alert-box success-box">{successMessage}</div>
+      )}
 
-      {/* زرار تسجيل الخروج */}
-      <button type="button" className="btn-logout" onClick={onLogout}>
-        Logout
-      </button>
+      {isEditing ? (
+        /* فورم تعديل البيانات */
+        <form onSubmit={handleSave} noValidate style={{ textAlign: "left" }}>
+          <div className="form-group">
+            <label htmlFor="profile-name">Full Name</label>
+            <input
+              id="profile-name"
+              name="name"
+              type="text"
+              className={errors.name ? "input-error" : ""}
+              value={form.name}
+              onChange={handleChange}
+            />
+            {errors.name && <span className="field-error">{errors.name}</span>}
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="profile-email">University Email</label>
+            <input
+              id="profile-email"
+              type="email"
+              value={user.email}
+              disabled
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="profile-id">University ID</label>
+            <input
+              id="profile-id"
+              name="universityId"
+              type="text"
+              value={form.universityId}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="profile-dept">Department</label>
+            <input
+              id="profile-dept"
+              name="department"
+              type="text"
+              className={errors.department ? "input-error" : ""}
+              value={form.department}
+              onChange={handleChange}
+            />
+            {errors.department && (
+              <span className="field-error">{errors.department}</span>
+            )}
+          </div>
+
+          <div className="form-actions">
+            <button type="submit" className="btn-primary btn-inline">
+              Save Changes
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setIsEditing(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <div className="profile-info">
+            <div className="info-row">
+              <span className="info-label">University Email</span>
+              <span className="info-value">{user.email}</span>
+            </div>
+            {user.universityId && (
+              <div className="info-row">
+                <span className="info-label">University ID</span>
+                <span className="info-value">{user.universityId}</span>
+              </div>
+            )}
+            <div className="info-row">
+              <span className="info-label">Department</span>
+              <span className="info-value">
+                {user.department || "Computer Science"}
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-label">Account Role</span>
+              <span className="info-value">{user.role || "Student"}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ width: "100%", marginBottom: 10 }}
+            onClick={handleStartEdit}
+          >
+            Edit Profile
+          </button>
+
+          <button type="button" className="btn-logout" onClick={onLogout}>
+            Logout
+          </button>
+        </>
+      )}
     </div>
   );
 }
