@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { registerUser } from "../utils/storageApi";
 
 function Register({ onSwitchToLogin }) {
   const [fullName, setFullName] = useState("");
@@ -10,6 +11,7 @@ function Register({ onSwitchToLogin }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [serverError, setServerError] = useState("");
 
   const clearFieldError = (fieldName) => {
     setErrors((prev) => {
@@ -19,11 +21,15 @@ function Register({ onSwitchToLogin }) {
     if (successMessage) {
       setSuccessMessage("");
     }
+    if (serverError) {
+      setServerError("");
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSuccessMessage("");
+    setServerError("");
 
     const newErrors = {};
 
@@ -31,7 +37,7 @@ function Register({ onSwitchToLogin }) {
       newErrors.fullName = "Please enter your full name.";
     }
 
-        if (!email.trim()) {
+    if (!email.trim()) {
       newErrors.email = "Please enter your university email.";
     } else if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       newErrors.email = "Please enter a valid email address.";
@@ -58,44 +64,38 @@ function Register({ onSwitchToLogin }) {
         "Password and Confirm Password do not match.";
     }
 
-    if (!newErrors.email) {
-      const users = JSON.parse(localStorage.getItem("users")) || [];
-      const userExists = users.some(
-        (u) => u.email.toLowerCase() === email.trim().toLowerCase()
-      );
-      if (userExists) {
-        newErrors.email = "This university email is already registered.";
-      }
-    }
-
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
       return;
     }
 
-    const users = JSON.parse(localStorage.getItem("users")) || [];
-    const newUser = {
-      name: fullName.trim(),
-      email: email.trim(),
-      role,
-      universityId: universityId.trim(),
-      department: department.trim(),
-      password,
-    };
+    try {
+      await registerUser({
+        name: fullName.trim(),
+        email: email.trim(),
+        role,
+        universityId: universityId.trim(),
+        department: department.trim(),
+        password,
+      });
 
-    users.push(newUser);
-    localStorage.setItem("users", JSON.stringify(users));
-
-    setErrors({});
-    setSuccessMessage("Account created successfully! You can now log in.");
-    setFullName("");
-    setEmail("");
-    setRole("Student");
-    setUniversityId("");
-    setDepartment("");
-    setPassword("");
-    setConfirmPassword("");
+      setErrors({});
+      setSuccessMessage("Account created successfully! You can now log in.");
+      setFullName("");
+      setEmail("");
+      setRole("Student");
+      setUniversityId("");
+      setDepartment("");
+      setPassword("");
+      setConfirmPassword("");
+    } catch (error) {
+      if (error.message === "Email already exists") {
+        setErrors({ email: "This university email is already registered." });
+      } else {
+        setServerError(error.message);
+      }
+    }
   };
 
   return (
@@ -106,6 +106,7 @@ function Register({ onSwitchToLogin }) {
       {successMessage && (
         <div className="alert-box success-box">{successMessage}</div>
       )}
+      {serverError && <div className="alert-box error-box">{serverError}</div>}
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="form-group">

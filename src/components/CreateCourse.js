@@ -1,10 +1,9 @@
 import React from "react";
 import CourseForm from "./CourseForm";
-import { getCourses, saveCourses, generateId } from "../utils/storage";
+import { createCourse } from "../utils/storageApi";
 
-// صفحه اضافه كورس جديد (لاي مستخدم مسجل دخول في Week 2)
+// صفحه اضافه كورس جديد (لاي مستخدم مسجل دخول)
 function CreateCourse({ user, onDone, onCancel }) {
-  // لو مش مسجل دخول
   if (!user) {
     return (
       <div className="auth-card profile-empty-card">
@@ -17,30 +16,14 @@ function CreateCourse({ user, onDone, onCancel }) {
     );
   }
 
-  const handleSubmit = (values) => {
-    const courses = getCourses();
-
-    // كود الكورس ميتكررش
-    const codeExists = courses.some(
-      (c) => c.code.toLowerCase() === values.code.toLowerCase()
-    );
-    if (codeExists) {
-      return "A course with this code already exists.";
-    }
-
-    const newCourse = {
-      id: generateId("course"),
-      ...values,
-      createdBy: user.email,
-    };
-
+  // بترجع رساله الخطأ (لو حصل) عشان الفورم تعرضها
+  const handleSubmit = async (values) => {
     try {
-      saveCourses([...courses, newCourse]);
+      const created = await createCourse({ ...values, createdBy: user.email });
+      onDone(created.id);
     } catch (error) {
-      return "Could not save the course. Storage is full, try a smaller image.";
+      return error.message;
     }
-
-    onDone(newCourse.id);
   };
 
   return (

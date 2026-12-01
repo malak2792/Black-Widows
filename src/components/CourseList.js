@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import CourseCard from "./CourseCard";
 import CourseSearch from "./CourseSearch";
-import { getCourses, getCourseStats } from "../utils/storage";
+import { getCourses, getReviews, calcStats } from "../utils/storageApi";
 
 // قايمة الكورسات مع البحث والفلترة
 function CourseList({
@@ -15,11 +15,44 @@ function CourseList({
   const [department, setDepartment] = useState("All");
   const [minRating, setMinRating] = useState("0");
 
-  const courses = getCourses();
-  // اقسام فريده من الكورسات الموجوده
+  const [courses, setCourses] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // هات الكورسات والتقييمات من الباك أول ما الصفحة تفتح
+  useEffect(() => {
+    Promise.all([getCourses(), getReviews()])
+      .then(([courseList, reviewList]) => {
+        setCourses(courseList);
+        setReviews(reviewList);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="page">
+        <div className="empty-state">Loading courses...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="page">
+        <div className="empty-state">{error}</div>
+      </div>
+    );
+  }
+
+  // أقسام فريدة من الكورسات الموجودة
   const departments = [...new Set(courses.map((c) => c.department))].sort();
 
-  // تغيير اي فلتر
+  const getAverage = (courseId) =>
+    calcStats(reviews.filter((r) => r.courseId === courseId)).average;
+
   const handleChange = (field, value) => {
     if (field === "search") setSearch(value);
     if (field === "department") setDepartment(value);
@@ -32,7 +65,6 @@ function CourseList({
     setMinRating("0");
   };
 
-  // طبق البحث والفلاتر
   const filteredCourses = courses.filter((course) => {
     const text = search.trim().toLowerCase();
     const matchesText =
@@ -43,8 +75,7 @@ function CourseList({
     const matchesDepartment =
       department === "All" || course.department === department;
     const matchesRating =
-      Number(minRating) === 0 ||
-      getCourseStats(course.id).average >= Number(minRating);
+      Number(minRating) === 0 || getAverage(course.id) >= Number(minRating);
 
     return matchesText && matchesDepartment && matchesRating;
   });
@@ -59,7 +90,6 @@ function CourseList({
           </p>
         </div>
 
-        {/* زرار اضافه كورس لاي حد مسجل دخول */}
         {user && (
           <button
             type="button"
@@ -92,6 +122,8 @@ function CourseList({
               user={user}
               onCartChange={onCartChange}
               onNavigate={onNavigate}
+              stats={calcStats(reviews.filter((r) => r.courseId === course.id))}
+              colorIndex={courses.indexOf(course)}
             />
           ))}
         </div>

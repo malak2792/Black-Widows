@@ -1,11 +1,22 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import CourseCard from "./CourseCard";
-import { getCourses, getReviews, getCourseStats } from "../utils/storage";
+import { getCourses, getReviews, calcStats } from "../utils/storageApi";
 
-// الصفحه الرئيسيه: ترحيب + ارقام سريعه + اعلي الكورسات تقييما
+// الصفحة الرئيسية: ترحيب + أرقام سريعة + أعلى الكورسات تقييماً
 function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
-  const courses = getCourses();
-  const reviews = getReviews();
+  const [courses, setCourses] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([getCourses(), getReviews()])
+      .then(([courseList, reviewList]) => {
+        setCourses(courseList);
+        setReviews(reviewList);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
 
   // متوسط كل التقييمات
   const overallAverage =
@@ -13,27 +24,19 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
       ? reviews.reduce((total, r) => total + r.rating, 0) / reviews.length
       : 0;
 
-  // اعلي 3 كورسات تقييما (اللي ليها تقييمات بس)
+  // أعلى 3 كورسات تقييماً (اللي ليها تقييمات بس)
   const topCourses = courses
-    .map((course) => ({ course, ...getCourseStats(course.id) }))
+    .map((course) => ({
+      course,
+      ...calcStats(reviews.filter((r) => r.courseId === course.id)),
+    }))
     .filter((item) => item.count > 0)
     .sort((a, b) => b.average - a.average)
     .slice(0, 3);
 
-  // بيانات كروت الارقام (ايقونة + لون + عنوان + قيمة)
   const stats = [
-    {
-      icon: "📚",
-      color: "blue",
-      label: "Courses",
-      value: courses.length,
-    },
-    {
-      icon: "💬",
-      color: "pink",
-      label: "Reviews",
-      value: reviews.length,
-    },
+    { icon: "📚", color: "blue", label: "Courses", value: courses.length },
+    { icon: "💬", color: "pink", label: "Reviews", value: reviews.length },
     {
       icon: "⭐",
       color: "yellow",
@@ -44,7 +47,6 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
 
   return (
     <div className="page">
-      {/* قسم الترحيب */}
       <section className="hero">
         <h1>
           {user
@@ -74,7 +76,6 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
         </div>
       </section>
 
-      {/* ارقام سريعه */}
       <section className="stats-grid">
         {stats.map((stat) => (
           <div className="stat-card" key={stat.label}>
@@ -87,9 +88,10 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
         ))}
       </section>
 
-      {/* اعلي الكورسات تقييما */}
       <h2 className="section-title">Top Rated Courses</h2>
-      {topCourses.length === 0 ? (
+      {loading ? (
+        <div className="empty-state">Loading...</div>
+      ) : topCourses.length === 0 ? (
         <div className="empty-state">No ratings yet.</div>
       ) : (
         <div className="course-grid">
@@ -101,6 +103,8 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
               user={user}
               onCartChange={onCartChange}
               onNavigate={onNavigate}
+              stats={{ average: item.average, count: item.count }}
+              colorIndex={courses.indexOf(item.course)}
             />
           ))}
         </div>

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { loginUser } from "../utils/storageApi";
 
 function Login({ onLoginSuccess, onSwitchToRegister }) {
   const [email, setEmail] = useState("");
@@ -6,7 +7,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
   const [errors, setErrors] = useState({});
   const [authError, setAuthError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setAuthError("");
 
@@ -26,21 +27,13 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
       return;
     }
 
-    const users = JSON.parse(localStorage.getItem("users")) || [];
-    const matchedUser = users.find(
-      (u) =>
-        u.email.toLowerCase() === email.trim().toLowerCase() &&
-        u.password === password
-    );
-
-    if (!matchedUser) {
-      setAuthError("Invalid email or password. Try the demo account below.");
-      return;
+    try {
+      const user = await loginUser(email.trim(), password);
+      setErrors({});
+      onLoginSuccess(user);
+    } catch (error) {
+      setAuthError(error.message);
     }
-
-    setErrors({});
-    setAuthError("");
-    onLoginSuccess(matchedUser);
   };
 
   return (
@@ -105,7 +98,10 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
       </form>
 
       <div className="demo-box">
-        Demo account: <strong>student@uni.edu.eg</strong> /{" "}
+        Student: <strong>student@uni.edu.eg</strong> /{" "}
+        <strong>123456</strong>
+        <br />
+        Instructor: <strong>instructor@uni.edu.eg</strong> /{" "}
         <strong>123456</strong>
       </div>
 

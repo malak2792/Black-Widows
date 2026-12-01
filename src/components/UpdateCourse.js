@@ -1,12 +1,18 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import CourseForm from "./CourseForm";
-import { getCourses, getCourseById, saveCourses } from "../utils/storage";
+import { getCourseById, updateCourse } from "../utils/storageApi";
 
-// صفحه تعديل كورس موجود (لاي مستخدم مسجل دخول في Week 2)
+// صفحه تعديل كورس موجود
 function UpdateCourse({ user, courseId, onDone, onCancel }) {
-  const course = getCourseById(courseId);
+  const [course, setCourse] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // لو مش مسجل دخول
+  useEffect(() => {
+    getCourseById(courseId)
+      .then(setCourse)
+      .finally(() => setLoading(false));
+  }, [courseId]);
+
   if (!user) {
     return (
       <div className="auth-card profile-empty-card">
@@ -19,7 +25,14 @@ function UpdateCourse({ user, courseId, onDone, onCancel }) {
     );
   }
 
-  // لو الكورس اتمسح
+  if (loading) {
+    return (
+      <div className="auth-card profile-empty-card">
+        <p className="card-subtitle">Loading...</p>
+      </div>
+    );
+  }
+
   if (!course) {
     return (
       <div className="auth-card profile-empty-card">
@@ -31,29 +44,13 @@ function UpdateCourse({ user, courseId, onDone, onCancel }) {
     );
   }
 
-  const handleSubmit = (values) => {
-    const courses = getCourses();
-
-    // الكود ميتكررش مع كورس تاني
-    const codeExists = courses.some(
-      (c) =>
-        c.id !== courseId && c.code.toLowerCase() === values.code.toLowerCase()
-    );
-    if (codeExists) {
-      return "Another course already uses this code.";
-    }
-
-    const updated = courses.map((c) =>
-      c.id === courseId ? { ...c, ...values } : c
-    );
-
+  const handleSubmit = async (values) => {
     try {
-      saveCourses(updated);
+      await updateCourse(courseId, values);
+      onDone(courseId);
     } catch (error) {
-      return "Could not save the changes. Storage is full, try a smaller image.";
+      return error.message;
     }
-
-    onDone(courseId);
   };
 
   return (

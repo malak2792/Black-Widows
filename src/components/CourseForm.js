@@ -1,15 +1,23 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import ImageUpload from "./ImageUpload";
-import { getCourses } from "../utils/storage";
+import { getCourses } from "../utils/storageApi";
 
 // فورم الكورس (بيستخدمه Create و Update)
-// onSubmit ممكن يرجع رساله خطا (نص) لو فيه مشكله
+// onSubmit ممكن يرجع رساله خطا (نص) لو فيه مشكله، وممكن تكون async
 function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
   const [form, setForm] = useState(initialValues);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [departments, setDepartments] = useState([]);
 
-  // اقتراحات الاقسام الموجوده
-  const departments = [...new Set(getCourses().map((c) => c.department))];
+  // اقتراحات الاقسام الموجوده (من الباك)
+  useEffect(() => {
+    getCourses()
+      .then((list) =>
+        setDepartments([...new Set(list.map((c) => c.department))])
+      )
+      .catch(() => {});
+  }, []);
 
   // handler واحد لكل الحقول النصيه
   const handleChange = (e) => {
@@ -21,8 +29,9 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
     setForm((prev) => ({ ...prev, image: dataUrl }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     // تحقق من المدخلات
     if (
@@ -41,7 +50,8 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
       return;
     }
 
-    const result = onSubmit({
+    setSubmitting(true);
+    const result = await onSubmit({
       ...form,
       code: form.code.trim().toUpperCase(),
       title: form.title.trim(),
@@ -50,9 +60,10 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
       description: form.description.trim(),
     });
 
-    // لو الاب رجع رساله خطا اعرضها
+    // لو الاب رجع رساله خطا اعرضها (ولو نجح الاب بينقلنا لصفحه تانيه)
     if (result) {
       setError(result);
+      setSubmitting(false);
     }
   };
 
@@ -132,8 +143,12 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
       <ImageUpload value={form.image} onChange={handleImageChange} />
 
       <div className="form-actions">
-        <button type="submit" className="btn-primary btn-inline">
-          {submitLabel}
+        <button
+          type="submit"
+          className="btn-primary btn-inline"
+          disabled={submitting}
+        >
+          {submitting ? "Saving..." : submitLabel}
         </button>
         <button type="button" className="btn-secondary" onClick={onCancel}>
           Cancel

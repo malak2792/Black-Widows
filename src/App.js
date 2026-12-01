@@ -9,7 +9,6 @@ import {
   useParams,
   useLocation,
 } from "react-router-dom";
-// استدعاء الصفحات وملف التنسيق
 import Register from "./components/Register";
 import Login from "./components/Login";
 import Profile from "./components/Profile";
@@ -19,31 +18,10 @@ import CourseDetails from "./components/CourseDetails";
 import CreateCourse from "./components/CreateCourse";
 import UpdateCourse from "./components/UpdateCourse";
 import Cart from "./components/Cart";
-import { initStorage, getCart, getCourseById } from "./utils/storage";
+import { getCart, updateProfile } from "./utils/storageApi";
 import "./App.css";
 
-// حط الكورسات والتقييمات التجريبية قبل ما اي صفحه تتعرض
-initStorage();
-
-// حسابات تجريبيه جاهزه (طالب + دكتور)
-const SEED_USERS = [
-  {
-    name: "Sara Student",
-    email: "student@uni.edu.eg",
-    password: "123456",
-    role: "Student",
-    department: "Computer Science",
-  },
-  {
-    name: "Dr. Omar Salah",
-    email: "instructor@uni.edu.eg",
-    password: "123456",
-    role: "Instructor",
-    department: "Computer Science",
-  },
-];
-
-// تحويل اسم التبويب القديم لمسار (عشان باقي الصفحات تفضل شغاله زي ما هي)
+// تحويل اسم التبويب القديم لمسار
 const TAB_PATHS = {
   home: "/",
   courses: "/courses",
@@ -89,84 +67,56 @@ function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // المستخدم الحالي
- const [currentUser, setCurrentUser] = useState(() => {
-  try {
-    return JSON.parse(localStorage.getItem("currentUser"));
-  } catch (error) {
-    return null;
-  }
-});
-  // عداد لاعاده رسم عدد السله في الهيدر
-  const [, setCartVersion] = useState(0);
+  // المستخدم الحالي (الجلسه محفوظه في المتصفح)
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("currentUser"));
+    } catch (error) {
+      return null;
+    }
+  });
+
+  // عدد الكورسات في السله (بيتجاب من الباك)
+  const [cartCount, setCartCount] = useState(0);
+  const [cartVersion, setCartVersion] = useState(0);
   const refreshCart = () => setCartVersion((v) => v + 1);
 
-  // الانتقال بين الصفحات باسم التبويب القديم
+  useEffect(() => {
+    if (!currentUser || currentUser.role === "Instructor") {
+      setCartCount(0);
+      return;
+    }
+    getCart(currentUser.email)
+      .then((ids) => setCartCount(ids.length))
+      .catch(() => setCartCount(0));
+  }, [currentUser, cartVersion]);
+
   const handleNavigate = (tab) => navigate(TAB_PATHS[tab] || "/");
 
-  // اول ما التطبيق يفتح ضيف الحسابات التجريبيه لو مش موجوده وهات المستخدم المسجل
-  useEffect(() => {
-    const existingUsers = JSON.parse(localStorage.getItem("users")) || [];
-    const mergedUsers = [...existingUsers];
-    SEED_USERS.forEach((seed) => {
-      const exists = mergedUsers.some(
-        (u) => u.email.toLowerCase() === seed.email.toLowerCase()
-      );
-      if (!exists) mergedUsers.push(seed);
-    });
-    localStorage.setItem("users", JSON.stringify(mergedUsers));
-
-    const savedUser = localStorage.getItem("currentUser");
-    if (savedUser) {
-      setCurrentUser(JSON.parse(savedUser));
-    }
-  }, []);
-
   // عند نجاح الدخول احفظ المستخدم وروح للبروفايل
-   const handleLoginSuccess = (user) => {
-    // متخزنش الباسورد في جلسه المستخدم
+  const handleLoginSuccess = (user) => {
     const { password, ...safeUser } = user;
     setCurrentUser(safeUser);
     localStorage.setItem("currentUser", JSON.stringify(safeUser));
     navigate("/profile");
   };
 
-  // عند الخروج امسح الجلسه وارجع لصفحه الدخول
   const handleLogout = () => {
     localStorage.removeItem("currentUser");
     setCurrentUser(null);
     navigate("/login");
   };
 
-    // تعديل بيانات البروفايل (بيحدث الجلسه وقايمه المستخدمين)
-  const handleProfileUpdate = (changes) => {
-    const updatedUser = { ...currentUser, ...changes };
-
-    const users = JSON.parse(localStorage.getItem("users")) || [];
-    const updatedUsers = users.map((u) =>
-      u.email.toLowerCase() === currentUser.email.toLowerCase()
-        ? { ...u, ...changes }
-        : u
-    );
-
-    localStorage.setItem("users", JSON.stringify(updatedUsers));
-    localStorage.setItem("currentUser", JSON.stringify(updatedUser));
-    setCurrentUser(updatedUser);
+  // تعديل البروفايل: لو فشل بيرمي الخطأ والبروفايل بيعرضه
+  const handleProfileUpdate = async (changes) => {
+    const data = await updateProfile(currentUser.email, changes);
+    localStorage.setItem("currentUser", JSON.stringify(data));
+    setCurrentUser(data);
   };
 
-  // فتح صفحه تفاصيل كورس
   const handleOpenCourse = (courseId) => navigate(`/courses/${courseId}`);
-
-  // بعد انشاء او تعديل كورس افتح تفاصيله
   const handleCourseSaved = (courseId) => navigate(`/courses/${courseId}`);
 
-  // عدد الكورسات في السله (للطالب بس وللكورسات الموجوده فعلا)
-  const cartCount =
-    currentUser && currentUser.role !== "Instructor"
-      ? getCart(currentUser.email).filter((id) => getCourseById(id)).length
-      : 0;
-
-  // الصفحات اللي محتاجه عرض عريض مش في النص
   const path = location.pathname;
   const isWide =
     path === "/" ||
@@ -178,16 +128,14 @@ function AppContent() {
 
   return (
     <div className="app-shell" dir="ltr">
-      {/* شريط التنقل العلوي واسم النظام */}
       <header className="top-navbar">
-                <div className="brand">
+        <div className="brand">
           <span className="brand-logo">★</span>
           <span className="brand-title">
             Course Feedback &amp; Evaluation System
           </span>
         </div>
         <nav className="nav-actions">
-          {/* لينكات التنقل بين الصفحات (NavLink بيضيف active لوحده) */}
           <NavLink
             to="/"
             end
@@ -228,7 +176,6 @@ function AppContent() {
         </nav>
       </header>
 
-      {/* مكان عرض الصفحه حسب المسار */}
       <main className={`main-content ${isWide ? "wide" : ""}`}>
         <Routes>
           <Route
@@ -238,7 +185,7 @@ function AppContent() {
                 user={currentUser}
                 onNavigate={handleNavigate}
                 onOpenCourse={handleOpenCourse}
-                  onCartChange={refreshCart}
+                onCartChange={refreshCart}
               />
             }
           />
@@ -316,11 +263,10 @@ function AppContent() {
                 onLogout={handleLogout}
                 onGoToLogin={() => navigate("/login")}
                 onGoToRegister={() => navigate("/register")}
-                  onUpdateProfile={handleProfileUpdate}
+                onUpdateProfile={handleProfileUpdate}
               />
             }
           />
-          {/* اي مسار غلط يرجع للرئيسيه */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -328,7 +274,6 @@ function AppContent() {
   );
 }
 
-// الراوتر لازم يلف التطبيق عشان useNavigate تشتغل جوه AppContent
 function App() {
   return (
     <BrowserRouter>

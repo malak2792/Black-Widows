@@ -1,34 +1,57 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import StarRating from "./StarRating";
 import {
-  getReviews,
   getReviewsByCourse,
-  saveReviews,
-  generateId,
-} from "../utils/storage";
+  addReview,
+  deleteReview,
+} from "../utils/storageApi";
 
 // تقييمات الكورس: اضافه + عرض (طالب واحد = تقييم واحد)
 function Reviews({ courseId, user, onChange }) {
+  const [reviews, setReviews] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [version, setVersion] = useState(0);
+
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // هات تقييمات الكورس من الباك (وتتحدث بعد اي اضافه او حذف)
+  useEffect(() => {
+    let cancelled = false;
+    getReviewsByCourse(courseId)
+      .then((list) => {
+        if (!cancelled) setReviews(list);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId, version]);
+
+  const reloadAll = () => {
+    setVersion((n) => n + 1); // حدّث القايمه دي
+    if (onChange) onChange(); // وحدّث متوسط النجوم في الصفحه الاب
+  };
 
   // الاحدث الاول
-  const reviews = getReviewsByCourse(courseId).sort(
+  const sorted = [...reviews].sort(
     (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
   );
 
   const isStudent = user && user.role !== "Instructor";
   // هل الطالب قيّم الكورس قبل كده
   const myReview = isStudent
-    ? reviews.find(
-        (r) => r.userEmail.toLowerCase() === user.email.toLowerCase()
-      )
+    ? sorted.find((r) => r.userEmail.toLowerCase() === user.email.toLowerCase())
     : null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (rating === 0) {
@@ -43,39 +66,48 @@ function Reviews({ courseId, user, onChange }) {
       return;
     }
 
-    const newReview = {
-      id: generateId("review"),
-      courseId,
-      userEmail: user.email,
-      userName: user.name,
-      rating,
-      comment: comment.trim(),
-      anonymous,
-      createdAt: new Date().toISOString(),
-    };
+    setSubmitting(true);
+    try {
+      await addReview(courseId, {
+        userEmail: user.email,
+        userName: user.name,
+        rating,
+        comment: comment.trim(),
+        anonymous,
+      });
 
-    saveReviews([...getReviews(), newReview]);
-
-    setRating(0);
-    setComment("");
-    setAnonymous(false);
-    setIsError(false);
-    setMessage("Thank you! Your review was added.");
-    onChange();
+      setRating(0);
+      setComment("");
+      setAnonymous(false);
+      setIsError(false);
+      setMessage("Thank you! Your review was added.");
+      reloadAll();
+    } catch (error) {
+      setIsError(true);
+      setMessage(error.message);
+      setVersion((n) => n + 1);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // الطالب يمسح تقييمه عشان يكتب تاني
-  const handleDeleteMine = () => {
+  const handleDeleteMine = async () => {
     if (!window.confirm("Delete your review?")) return;
-    saveReviews(getReviews().filter((r) => r.id !== myReview.id));
-    setIsError(false);
-    setMessage("Your review was deleted.");
-    onChange();
+    try {
+      await deleteReview(myReview.id);
+      setIsError(false);
+      setMessage("Your review was deleted.");
+      reloadAll();
+    } catch (error) {
+      setIsError(true);
+      setMessage(error.message);
+    }
   };
 
   return (
     <section className="reviews-section">
-      <h3 className="section-title">Reviews ({reviews.length})</h3>
+      <h3 className="section-title">Reviews ({sorted.length})</h3>
 
       {message && (
         <div className={`alert-box ${isError ? "error-box" : "success-box"}`}>
@@ -105,7 +137,7 @@ function Reviews({ courseId, user, onChange }) {
       )}
 
       {/* فورم التقييم */}
-      {isStudent && !myReview && (
+      {isStudent && loaded && !myReview && (
         <form className="review-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <span className="field-label">Your Rating</span>
@@ -144,20 +176,26 @@ function Reviews({ courseId, user, onChange }) {
             Post anonymously
           </label>
 
-          <button type="submit" className="btn-primary btn-inline">
-            Submit Review
+          <button
+            type="submit"
+            className="btn-primary btn-inline"
+            disabled={submitting}
+          >
+            {submitting ? "Submitting..." : "Submit Review"}
           </button>
         </form>
       )}
 
       {/* قايمه التقييمات */}
-      {reviews.length === 0 ? (
+      {!loaded ? (
+        <div className="empty-state">Loading reviews...</div>
+      ) : sorted.length === 0 ? (
         <div className="empty-state">
           No reviews yet. Be the first to review this course.
         </div>
       ) : (
         <div className="review-list">
-          {reviews.map((review) => {
+          {sorted.map((review) => {
             const isMine =
               user &&
               review.userEmail.toLowerCase() === user.email.toLowerCase();

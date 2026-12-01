@@ -7,7 +7,7 @@ function Profile({
   onGoToRegister,
   onUpdateProfile,
 }) {
-  // حاله التعديل وبيانات الفورم
+  // حالة التعديل وبيانات الفورم
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -41,7 +41,7 @@ function Profile({
     );
   }
 
-  // ابدا التعديل بالبيانات الحاليه
+  // ابدأ التعديل بالبيانات الحالية
   const handleStartEdit = () => {
     setForm({
       name: user.name || "",
@@ -61,7 +61,8 @@ function Profile({
     }
   };
 
-  const handleSave = (e) => {
+  // تعديل دالة الحفظ لتصبح async وتحال مع خطأ الباك إند
+  const handleSave = async (e) => {
     e.preventDefault();
 
     const newErrors = {};
@@ -74,14 +75,17 @@ function Profile({
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
 
-    onUpdateProfile({
-      name: form.name.trim(),
-      department: form.department.trim(),
-      universityId: form.universityId.trim(),
-    });
-
-    setIsEditing(false);
-    setSuccessMessage("Profile updated successfully.");
+    try {
+      await onUpdateProfile({
+        name: form.name.trim(),
+        department: form.department.trim(),
+        universityId: form.universityId.trim(),
+      });
+      setIsEditing(false);
+      setSuccessMessage("Profile updated successfully.");
+    } catch (error) {
+      setErrors({ name: error.message || "Failed to update profile." });
+    }
   };
 
   return (

@@ -1,16 +1,14 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import StarRating from "./StarRating";
 import Reviews from "./Reviews";
 import {
-  getCourses,
   getCourseById,
-  getCourseStats,
-  saveCourses,
-  getReviews,
-  saveReviews,
+  getReviewsByCourse,
+  deleteCourse,
   getCart,
   saveCart,
-} from "../utils/storage";
+  calcStats,
+} from "../utils/storageApi";
 
 // صفحه تفاصيل كورس + الاكشنز + التقييمات
 function CourseDetails({
@@ -22,11 +20,50 @@ function CourseDetails({
   onCartChange,
   onNavigate,
 }) {
-  // عداد بسيط لاعاده رسم الصفحه بعد اي تغيير
-  const [, setRefresh] = useState(0);
-  const refresh = () => setRefresh((n) => n + 1);
+  const [course, setCourse] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [inCart, setInCart] = useState(false);
+  const [loading, setLoading] = useState(true);
+  // عداد لاعاده تحميل البيانات بعد اي تغيير
+  const [version, setVersion] = useState(0);
+  const refresh = () => setVersion((n) => n + 1);
 
-  const course = getCourseById(courseId);
+  const isInstructor = user && user.role === "Instructor";
+  const isStudent = user && !isInstructor;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const [courseData, reviewList, cart] = await Promise.all([
+          getCourseById(courseId),
+          getReviewsByCourse(courseId).catch(() => []),
+          isStudent ? getCart(user.email).catch(() => []) : Promise.resolve([]),
+        ]);
+        if (cancelled) return;
+        setCourse(courseData);
+        setReviews(reviewList);
+        setInCart(cart.includes(courseId));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId, version, user]);
+
+  if (loading) {
+    return (
+      <div className="page">
+        <div className="empty-state">Loading...</div>
+      </div>
+    );
+  }
 
   // لو الكورس مش موجود
   if (!course) {
@@ -40,48 +77,36 @@ function CourseDetails({
     );
   }
 
-  const { average, count } = getCourseStats(course.id);
-  const isInstructor = user && user.role === "Instructor";
-  const isStudent = user && !isInstructor;
-  const inCart = isStudent ? getCart(user.email).includes(course.id) : false;
+  const { average, count } = calcStats(reviews);
 
   // اضافه او ازاله الكورس من السله
-  const handleToggleCart = () => {
-    const cart = getCart(user.email);
-    const updated = cart.includes(course.id)
-      ? cart.filter((id) => id !== course.id)
-      : [...cart, course.id];
-    saveCart(user.email, updated);
-    refresh();
-    onCartChange();
+  const handleToggleCart = async () => {
+    try {
+      const cart = await getCart(user.email);
+      const updated = cart.includes(course.id)
+        ? cart.filter((id) => id !== course.id)
+        : [...cart, course.id];
+      await saveCart(user.email, updated);
+      refresh();
+      onCartChange();
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
-  // حذف الكورس بعد تاكيد
-  const handleDelete = () => {
+  // حذف الكورس بعد تاكيد (الباك بيمسح تقييماته وبيشيله من السلات)
+  const handleDelete = async () => {
     const confirmed = window.confirm(
       `Delete "${course.title}"? Its reviews will be deleted too. This cannot be undone.`
     );
     if (!confirmed) return;
 
-    saveCourses(getCourses().filter((c) => c.id !== course.id));
-    saveReviews(getReviews().filter((r) => r.courseId !== course.id));
-
-    // شيل الكورس من سله كل الطلاب كمان
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith("cart_"))
-      .forEach((key) => {
-        try {
-          const ids = JSON.parse(localStorage.getItem(key)) || [];
-          localStorage.setItem(
-            key,
-            JSON.stringify(ids.filter((id) => id !== course.id))
-          );
-        } catch (error) {
-          // لو السله بايظه تجاهلها
-        }
-      });
-
-    onDeleted();
+    try {
+      await deleteCourse(course.id);
+      onDeleted();
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   return (
@@ -91,7 +116,6 @@ function CourseDetails({
       </button>
 
       <div className="details-card">
-        {/* الصوره او كود الكورس */}
         <div className="details-thumb">
           {course.image ? (
             <img src={course.image} alt={course.title} />
@@ -121,7 +145,6 @@ function CourseDetails({
             </div>
           </div>
 
-          {/* الاكشنز حسب حاله المستخدم */}
           <div className="details-actions">
             {!user && (
               <>
@@ -138,7 +161,6 @@ function CourseDetails({
               </>
             )}
 
-            {/* السله للطالب */}
             {isStudent && (
               <button
                 type="button"
@@ -149,7 +171,6 @@ function CourseDetails({
               </button>
             )}
 
-            {/* تعديل وحذف لاي مستخدم مسجل دخول (Week 2) */}
             {user && (
               <>
                 <button
@@ -172,7 +193,6 @@ function CourseDetails({
         </div>
       </div>
 
-      {/* التقييمات */}
       <Reviews courseId={course.id} user={user} onChange={refresh} />
     </div>
   );

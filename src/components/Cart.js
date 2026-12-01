@@ -1,11 +1,26 @@
-import React, { useState } from "react";
-import { getCart, saveCart, getCourseById } from "../utils/storage";
+import React, { useState, useEffect } from "react";
+import { getCart, saveCart, getCourses } from "../utils/storageApi";
 
 // سله الكورسات اللي الطالب هيقيمها
 function Cart({ user, onOpenCourse, onCartChange, onNavigate }) {
-  const [ids, setIds] = useState(() => (user ? getCart(user.email) : []));
+  const [ids, setIds] = useState([]);
+  const [allCourses, setAllCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // لو مش مسجل دخول
+  useEffect(() => {
+    if (!user || user.role === "Instructor") {
+      setLoading(false);
+      return;
+    }
+    Promise.all([getCart(user.email), getCourses()])
+      .then(([cart, courseList]) => {
+        setIds(cart);
+        setAllCourses(courseList);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [user]);
+
   if (!user) {
     return (
       <div className="auth-card profile-empty-card">
@@ -24,7 +39,6 @@ function Cart({ user, onOpenCourse, onCartChange, onNavigate }) {
     );
   }
 
-  // الدكتور مش بيستخدم السله
   if (user.role === "Instructor") {
     return (
       <div className="auth-card profile-empty-card">
@@ -34,13 +48,27 @@ function Cart({ user, onOpenCourse, onCartChange, onNavigate }) {
     );
   }
 
-  // الكورسات الموجوده فعلا (لو كورس اتمسح بنتجاهله)
-  const courses = ids.map((id) => getCourseById(id)).filter(Boolean);
+  if (loading) {
+    return (
+      <div className="page">
+        <div className="empty-state">Loading...</div>
+      </div>
+    );
+  }
 
-  const updateCart = (newIds) => {
-    saveCart(user.email, newIds);
-    setIds(newIds);
-    onCartChange();
+  // الكورسات الموجوده فعلا (لو كورس اتمسح بنتجاهله)
+  const courses = ids
+    .map((id) => allCourses.find((c) => c.id === id))
+    .filter(Boolean);
+
+  const updateCart = async (newIds) => {
+    try {
+      await saveCart(user.email, newIds);
+      setIds(newIds);
+      onCartChange();
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   const handleRemove = (id) => updateCart(ids.filter((x) => x !== id));
@@ -121,7 +149,6 @@ function Cart({ user, onOpenCourse, onCartChange, onNavigate }) {
             ))}
           </div>
 
-          {/* ملخص الاختيارات */}
           <div className="cart-summary">
             <strong>{courses.length}</strong> course(s) selected for feedback.
           </div>
