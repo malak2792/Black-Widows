@@ -1,31 +1,22 @@
 import React, { useState } from "react";
-
+// تسجيل الدخول
 function Login({ onLoginSuccess, onSwitchToRegister }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState({});
-  const [authError, setAuthError] = useState("");
+  // رساله غلط لو البيانات مش مظبوطه
+  const [error, setError] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setAuthError("");
+    // منع تحديث الصفحه
 
-    const newErrors = {};
-
-    if (!email.trim()) {
-      newErrors.email = "Please enter your university email.";
-    }
-
-    if (!password.trim()) {
-      newErrors.password = "Please enter your password.";
-    }
-
-    setErrors(newErrors);
-
-    if (Object.keys(newErrors).length > 0) {
+    // اتاكد ان الايميل والباسورد مش فاضيين
+    if (!email.trim() || !password.trim()) {
+      setError("Please enter both your university email and password.");
       return;
     }
 
+    // هات الحسابات المتسجله ودور علي حساب مطابق
     const users = JSON.parse(localStorage.getItem("users")) || [];
     const matchedUser = users.find(
       (u) =>
@@ -33,13 +24,14 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
         u.password === password
     );
 
+    // لو مفيش حساب مطابق طلع رساله خطا
     if (!matchedUser) {
-      setAuthError("Invalid email or password. Try the demo account below.");
+      setError("Invalid email or password. Try the demo account below.");
       return;
     }
 
-    setErrors({});
-    setAuthError("");
+    // امسح الخطا وادخل علي البروفايل
+    setError("");
     onLoginSuccess(matchedUser);
   };
 
@@ -50,65 +42,47 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
         Login to Course Feedback &amp; Evaluation System
       </p>
 
-      {authError && <div className="alert-box error-box">{authError}</div>}
+      {/* صندوق رساله الخطا */}
+      {error && <div className="alert-box error-box">{error}</div>}
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit}>
+        {/* ايميل الجامعه */}
         <div className="form-group">
           <label htmlFor="login-email">University Email</label>
           <input
             id="login-email"
             type="email"
             placeholder="e.g. sara@uni.edu.eg"
-            className={errors.email ? "input-error" : ""}
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (errors.email) {
-                setErrors((prev) => ({ ...prev, email: "" }));
-              }
-              if (authError) {
-                setAuthError("");
-              }
-            }}
+            onChange={(e) => setEmail(e.target.value)}
           />
-          {errors.email && (
-            <span className="field-error">{errors.email}</span>
-          )}
         </div>
 
+        {/* كلمه المرور */}
         <div className="form-group">
           <label htmlFor="login-password">Password</label>
           <input
             id="login-password"
             type="password"
             placeholder="Enter your password"
-            className={errors.password ? "input-error" : ""}
             value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (errors.password) {
-                setErrors((prev) => ({ ...prev, password: "" }));
-              }
-              if (authError) {
-                setAuthError("");
-              }
-            }}
+            onChange={(e) => setPassword(e.target.value)}
           />
-          {errors.password && (
-            <span className="field-error">{errors.password}</span>
-          )}
         </div>
 
+        {/* زرار تسجيل الدخول */}
         <button type="submit" className="btn-primary">
           Login
         </button>
       </form>
 
+      {/* حساب تجريبي للتجربه السريعه */}
       <div className="demo-box">
         Demo account: <strong>student@uni.edu.eg</strong> /{" "}
         <strong>123456</strong>
       </div>
 
+      {/* انتقال لصفحه انشاء حساب */}
       <p className="switch-text">
         Don&apos;t have an account?{" "}
         <button
