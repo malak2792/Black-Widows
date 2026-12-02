@@ -2,10 +2,22 @@ import { API_URL } from "./api";
 
 // دالة واحدة لكل الطلبات: بترجع الداتا او ترمي خطأ برسالة مفهومه
 const request = async (path, options = {}) => {
+  // ايميل المستخدم الحالي بيتبعت مع كل طلب عشان الباك يتأكد من الرول
+  let email = "";
+  try {
+    const stored = JSON.parse(localStorage.getItem("currentUser"));
+    email = stored && stored.email ? stored.email : "";
+  } catch (error) {
+    email = "";
+  }
+
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(email ? { "x-user-email": email } : {}),
+      },
       ...options,
     });
   } catch (error) {

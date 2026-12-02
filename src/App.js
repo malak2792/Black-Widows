@@ -63,6 +63,14 @@ function UpdateCourseRoute({ user, onDone }) {
   );
 }
 
+// حماية الصفحات: الدكتور بس يدخلها، غيره يتحول لصفحة الكورسات
+function InstructorRoute({ user, children }) {
+  if (!user || user.role !== "Instructor") {
+    return <Navigate to="/courses" replace />;
+  }
+  return children;
+}
+
 function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -204,11 +212,13 @@ function AppContent() {
           <Route
             path="/courses/new"
             element={
-              <CreateCourse
-                user={currentUser}
-                onDone={handleCourseSaved}
-                onCancel={() => navigate("/courses")}
-              />
+              <InstructorRoute user={currentUser}>
+                <CreateCourse
+                  user={currentUser}
+                  onDone={handleCourseSaved}
+                  onCancel={() => navigate("/courses")}
+                />
+              </InstructorRoute>
             }
           />
           <Route
@@ -228,7 +238,12 @@ function AppContent() {
           <Route
             path="/courses/:courseId/edit"
             element={
-              <UpdateCourseRoute user={currentUser} onDone={handleCourseSaved} />
+              <InstructorRoute user={currentUser}>
+                <UpdateCourseRoute
+                  user={currentUser}
+                  onDone={handleCourseSaved}
+                />
+              </InstructorRoute>
             }
           />
           <Route

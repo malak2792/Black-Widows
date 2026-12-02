@@ -20,6 +20,9 @@ function CourseList({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // الدكتور بس هو اللي يقدر يضيف كورس
+  const isInstructor = !!user && user.role === "Instructor";
+
   // هات الكورسات والتقييمات من الباك أول ما الصفحة تفتح
   useEffect(() => {
     Promise.all([getCourses(), getReviews()])
@@ -90,7 +93,7 @@ function CourseList({
           </p>
         </div>
 
-        {user && (
+        {isInstructor && (
           <button
             type="button"
             className="btn-primary btn-inline"

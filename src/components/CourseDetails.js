@@ -149,7 +149,7 @@ function CourseDetails({
             {!user && (
               <>
                 <span className="hint-text">
-                  Login to add this course to your cart or manage it.
+                  Login to add this course to your cart.
                 </span>
                 <button
                   type="button"
@@ -171,7 +171,7 @@ function CourseDetails({
               </button>
             )}
 
-            {user && (
+            {isInstructor && (
               <>
                 <button
                   type="button"
