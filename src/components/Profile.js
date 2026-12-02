@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ImageUpload from "./ImageUpload";
 
 function Profile({
   user,
@@ -13,7 +14,9 @@ function Profile({
     name: "",
     department: "",
     universityId: "",
+    image: "",
   });
+  const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -47,7 +50,9 @@ function Profile({
       name: user.name || "",
       department: user.department || "",
       universityId: user.universityId || "",
+      image: user.image || "",
     });
+    setUploading(false);
     setErrors({});
     setSuccessMessage("");
     setIsEditing(true);
@@ -64,6 +69,7 @@ function Profile({
   // تعديل دالة الحفظ لتصبح async وتحال مع خطأ الباك إند
   const handleSave = async (e) => {
     e.preventDefault();
+    if (uploading) return;
 
     const newErrors = {};
     if (!form.name.trim()) {
@@ -80,6 +86,7 @@ function Profile({
         name: form.name.trim(),
         department: form.department.trim(),
         universityId: form.universityId.trim(),
+        image: form.image,
       });
       setIsEditing(false);
       setSuccessMessage("Profile updated successfully.");
@@ -90,8 +97,21 @@ function Profile({
 
   return (
     <div className="auth-card profile-card">
-      <div className="avatar-circle">
-        {user.name ? user.name.charAt(0).toUpperCase() : "S"}
+      <div
+        className="avatar-circle"
+        style={user.image ? { padding: 0, overflow: "hidden" } : undefined}
+      >
+        {user.image ? (
+          <img
+            src={user.image}
+            alt={`${user.name} profile`}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : user.name ? (
+          user.name.charAt(0).toUpperCase()
+        ) : (
+          "S"
+        )}
       </div>
       <h2 className="card-title">{user.name}</h2>
       <p className="card-subtitle">
@@ -105,6 +125,14 @@ function Profile({
       {isEditing ? (
         /* فورم تعديل البيانات */
         <form onSubmit={handleSave} noValidate style={{ textAlign: "left" }}>
+          <ImageUpload
+            variant="avatar"
+            label="Profile Picture"
+            value={form.image}
+            onChange={(url) => setForm((prev) => ({ ...prev, image: url }))}
+            onUploadingChange={setUploading}
+          />
+
           <div className="form-group">
             <label htmlFor="profile-name">Full Name</label>
             <input
@@ -155,7 +183,11 @@ function Profile({
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="btn-primary btn-inline">
+            <button
+              type="submit"
+              className="btn-primary btn-inline"
+              disabled={uploading}
+            >
               Save Changes
             </button>
             <button

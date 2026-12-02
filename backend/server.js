@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 
 import authRoutes from "./routes/auth.js";
 import courseRoutes from "./routes/courses.js";
+import uploadRoutes, { UPLOADS_DIR } from "./routes/upload.js";
 import seedAll from "./seed.js";
 
 dotenv.config();
@@ -23,7 +24,9 @@ app.use(
   })
 );app.use(express.json({ limit: "5mb" }));
 
+app.use("/uploads", express.static(UPLOADS_DIR));
 app.use("/api", authRoutes);
+app.use("/api", uploadRoutes);
 app.use("/api", courseRoutes);
 
 app.get("/", (req, res) => {

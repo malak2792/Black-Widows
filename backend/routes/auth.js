@@ -46,11 +46,20 @@ router.post("/auth/login", async (req, res) => {
 
 router.put("/users/:email", async (req, res) => {
   try {
-    const allowed = ["name", "department", "universityId"];
+    const allowed = ["name", "department", "universityId", "image"];
     const changes = {};
     allowed.forEach((field) => {
       if (req.body[field] !== undefined) changes[field] = req.body[field];
     });
+
+    // الصورة لازم تكون لينك او فاضيه (يعني حذف الصورة)
+    if (changes.image !== undefined) {
+      const img = String(changes.image).trim();
+      if (img && !/^https?:\/\//i.test(img)) {
+        return res.status(400).json({ message: "Image must be a valid link" });
+      }
+      changes.image = img;
+    }
     const user = await User.findOneAndUpdate(
       { email: req.params.email.toLowerCase() },
       changes,
@@ -63,4 +72,4 @@ router.put("/users/:email", async (req, res) => {
   }
 });
 
-export default router;0
+export default router;

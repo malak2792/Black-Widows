@@ -8,6 +8,7 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
   const [form, setForm] = useState(initialValues);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [departments, setDepartments] = useState([]);
 
   // اقتراحات الاقسام الموجوده (من الباك)
@@ -25,13 +26,19 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleImageChange = (dataUrl) => {
-    setForm((prev) => ({ ...prev, image: dataUrl }));
+  // بنخزن لينك الصوره (من Cloudinary) مش الصوره نفسها
+  const handleImageChange = (url) => {
+    setForm((prev) => ({ ...prev, image: url }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (uploading) {
+      setError("Please wait until the image finishes uploading.");
+      return;
+    }
 
     // تحقق من المدخلات
     if (
@@ -140,13 +147,17 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
       </div>
 
       {/* رفع الصوره */}
-      <ImageUpload value={form.image} onChange={handleImageChange} />
+      <ImageUpload
+        value={form.image}
+        onChange={handleImageChange}
+        onUploadingChange={setUploading}
+      />
 
       <div className="form-actions">
         <button
           type="submit"
           className="btn-primary btn-inline"
-          disabled={submitting}
+          disabled={submitting || uploading}
         >
           {submitting ? "Saving..." : submitLabel}
         </button>
