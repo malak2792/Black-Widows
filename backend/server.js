@@ -11,8 +11,17 @@ dotenv.config();
 
 const app = express();
 
-app.use(cors({ origin: "http://localhost:3000" }));
-app.use(express.json({ limit: "5mb" }));
+// اسمح لاي بورت على localhost (3000 او 3001 ...) وقت التطوير
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
+        return callback(null, true);
+      }
+      callback(new Error("Not allowed by CORS"));
+    },
+  })
+);app.use(express.json({ limit: "5mb" }));
 
 app.use("/api", authRoutes);
 app.use("/api", courseRoutes);
