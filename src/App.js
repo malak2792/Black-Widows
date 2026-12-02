@@ -157,24 +157,38 @@ function AppContent() {
           >
             Courses
           </NavLink>
-          <NavLink
-            to="/cart"
-            className={({ isActive }) => `nav-btn ${isActive ? "active" : ""}`}
-          >
-            Cart ({cartCount})
-          </NavLink>
-          <NavLink
-            to="/register"
-            className={({ isActive }) => `nav-btn ${isActive ? "active" : ""}`}
-          >
-            Register
-          </NavLink>
-          <NavLink
-            to="/login"
-            className={({ isActive }) => `nav-btn ${isActive ? "active" : ""}`}
-          >
-            Login
-          </NavLink>
+          {/* السله للطالب والزائر بس (الدكتور مش بيستخدمها) */}
+          {(!currentUser || currentUser.role !== "Instructor") && (
+            <NavLink
+              to="/cart"
+              className={({ isActive }) =>
+                `nav-btn ${isActive ? "active" : ""}`
+              }
+            >
+              Cart ({cartCount})
+            </NavLink>
+          )}
+          {/* Register و Login يظهروا للزائر بس */}
+          {!currentUser && (
+            <>
+              <NavLink
+                to="/register"
+                className={({ isActive }) =>
+                  `nav-btn ${isActive ? "active" : ""}`
+                }
+              >
+                Register
+              </NavLink>
+              <NavLink
+                to="/login"
+                className={({ isActive }) =>
+                  `nav-btn ${isActive ? "active" : ""}`
+                }
+              >
+                Login
+              </NavLink>
+            </>
+          )}
           <NavLink
             to="/profile"
             className={({ isActive }) => `nav-btn ${isActive ? "active" : ""}`}

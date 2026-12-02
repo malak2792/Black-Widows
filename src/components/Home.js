@@ -8,6 +8,8 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const isInstructor = !!user && user.role === "Instructor";
+
   useEffect(() => {
     Promise.all([getCourses(), getReviews()])
       .then(([courseList, reviewList]) => {
@@ -54,7 +56,9 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
             : "Welcome to Course Feedback & Evaluation"}
         </h1>
         <p>
-          Rate your courses, share honest feedback, and help instructors improve.
+          {isInstructor
+            ? "Review the feedback on your courses and see how students rate them."
+            : "Rate your courses, share honest feedback, and help instructors improve."}
         </p>
         <div className="hero-actions">
           <button
