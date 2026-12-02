@@ -1,17 +1,37 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { registerUser } from "../utils/storageApi";
 
+// حفظ مؤقت للبيانات المكتوبة (من غير الباسورد)
+const DRAFT_KEY = "registerDraft";
+const loadDraft = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY)) || {};
+  } catch (error) {
+    return {};
+  }
+};
+
 function Register({ onSwitchToLogin }) {
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState("Student");
-  const [universityId, setUniversityId] = useState("");
-  const [department, setDepartment] = useState("");
+  const [draft] = useState(loadDraft);
+
+  const [fullName, setFullName] = useState(draft.fullName || "");
+  const [email, setEmail] = useState(draft.email || "");
+  const [role, setRole] = useState(draft.role || "Student");
+  const [universityId, setUniversityId] = useState(draft.universityId || "");
+  const [department, setDepartment] = useState(draft.department || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
   const [serverError, setServerError] = useState("");
+
+  // احفظ المكتوب كل ما يتغير
+  useEffect(() => {
+    sessionStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({ fullName, email, role, universityId, department })
+    );
+  }, [fullName, email, role, universityId, department]);
 
   const clearFieldError = (fieldName) => {
     setErrors((prev) => {
