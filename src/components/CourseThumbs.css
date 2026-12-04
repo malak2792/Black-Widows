@@ -1,0 +1,7 @@
+/* 6 الوان فاتحه لكروت الكورسات (thumb-0 ... thumb-5) اللي من غير صوره */
+.course-thumb.thumb-0 { background: #dbeafe; color: #1e3a8a; }
+.course-thumb.thumb-1 { background: #dcfce7; color: #14532d; }
+.course-thumb.thumb-2 { background: #fef3c7; color: #78350f; }
+.course-thumb.thumb-3 { background: #fce7f3; color: #831843; }
+.course-thumb.thumb-4 { background: #ede9fe; color: #4c1d95; }
+.course-thumb.thumb-5 { background: #ccfbf1; color: #134e4a; }
