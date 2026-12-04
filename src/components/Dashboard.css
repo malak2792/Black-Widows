@@ -1,0 +1,67 @@
+.dash { width: 100%; text-align: left; }
+
+.dash-message { color: #6b7280; margin: 12px 0; }
+
+/* ملخص فوق */
+.dash-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 16px 0 20px;
+}
+.dash-stat {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.dash-stat-value { font-size: 1.8rem; font-weight: 700; color: #111827; }
+.dash-stat-label { font-size: 0.85rem; color: #6b7280; }
+
+/* كارت كل كورس */
+.dash-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.dash-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dash-course-title { margin: 0 0 4px; font-size: 1.05rem; color: #111827; }
+.dash-course-code { font-size: 0.8rem; color: #6b7280; }
+.dash-average { display: flex; flex-direction: column; align-items: flex-end; }
+.dash-average-value { font-size: 1.6rem; font-weight: 700; color: #b45309; }
+.dash-average-label { font-size: 0.75rem; color: #6b7280; white-space: nowrap; }
+
+/* توزيع النجوم */
+.dash-bars { display: flex; flex-direction: column; gap: 8px; }
+.dash-bar-row { display: flex; align-items: center; gap: 10px; }
+.dash-bar-label { width: 34px; font-size: 0.85rem; color: #374151; }
+.dash-bar-track {
+  flex: 1;
+  height: 10px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.dash-bar-fill {
+  height: 100%;
+  background: #f59e0b;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.dash-bar-count { width: 24px; text-align: right; font-size: 0.85rem; color: #374151; }
