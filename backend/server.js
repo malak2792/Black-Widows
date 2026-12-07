@@ -1,5 +1,4 @@
 import express from "express";
-import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
 
@@ -7,6 +6,8 @@ import authRoutes from "./routes/auth.js";
 import courseRoutes from "./routes/courses.js";
 import uploadRoutes, { UPLOADS_DIR } from "./routes/upload.js";
 import seedAll from "./seed.js";
+import { connectDatabase } from "./config/db.js";
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
 dotenv.config();
 
@@ -35,16 +36,13 @@ app.get("/", (req, res) => {
 
 async function startServer() {
   try {
-    if (!process.env.MONGO_URI) {
-      console.error("MONGO_URI is missing in .env file");
-      process.exit(1);
-    }
-
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log("MongoDB connected successfully!");
+    await connectDatabase();
 
     await seedAll();
     console.log("Database checked & seeded successfully!");
+
+    app.use(notFound);
+    app.use(errorHandler);
 
     const PORT = process.env.PORT || 5000;
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
