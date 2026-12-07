@@ -1,27 +1,126 @@
 import bcrypt from "bcryptjs";
+import dotenv from "dotenv";
+import mongoose from "mongoose";
 import User from "./models/User.js";
 import Course from "./models/Course.js";
+import Enrollment from "./models/Enrollment.js";
+import Survey from "./models/Survey.js";
+import Feedback from "./models/Feedback.js";
+import Review from "./models/Review.js";
+import { connectDatabase } from "./config/db.js";
 import { SEED_COURSES } from "./seedData.js";
 
 const SEED_USERS = [
   { name: "Sara Student", email: "student@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
-  { name: "Dr. Omar Salah", email: "instructor@uni.edu.eg", password: "123456", role: "instructor", department: "Computer Science" }
+  { name: "Ali Mahmoud", email: "ali@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
+  { name: "Nour Samir", email: "nour@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
+  { name: "Dr. Omar Salah", email: "instructor@uni.edu.eg", password: "123456", role: "instructor", department: "Computer Science" },
+  { name: "Quality Admin", email: "admin@uni.edu.eg", password: "123456", role: "admin", department: "Quality Assurance" }
 ];
 
 export default async function seedAll() {
-  // 1. المستخدمين
+  const users = {};
   for (const seed of SEED_USERS) {
-    const exists = await User.findOne({ email: seed.email });
-    if (!exists) {
-      await User.create({ ...seed, password: await bcrypt.hash(seed.password, 10) });
-    }
+    const password = await bcrypt.hash(seed.password, 10);
+    const user = await User.findOneAndUpdate(
+      { email: seed.email },
+      { ...seed, password },
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
+    users[seed.email] = user;
   }
 
-  // 2. الكورسات والتقييمات (مرة واحدة لو الداتا بيز فاضية)
-  if ((await Course.countDocuments()) === 0) {
+  const courses = {};
+  for (const item of SEED_COURSES) {
+    const course = await Course.findOneAndUpdate(
+      { code: item.code },
+      item,
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
+    courses[item.code] = course;
+  }
+
+  for (const studentEmail of [
+    "student@uni.edu.eg",
+    "ali@uni.edu.eg",
+    "nour@uni.edu.eg",
+  ]) {
     for (const item of SEED_COURSES) {
-      await Course.create(item);
+      await Enrollment.findOneAndUpdate(
+        { student: users[studentEmail]._id, course: courses[item.code]._id },
+        { student: users[studentEmail]._id, course: courses[item.code]._id },
+        { upsert: true, setDefaultsOnInsert: true }
+      );
     }
-
   }
+
+  for (const item of SEED_COURSES) {
+    const course = courses[item.code];
+    await Survey.findOneAndUpdate(
+      { course: course._id, title: "Course Feedback Survey" },
+      {
+        course: course._id,
+        title: "Course Feedback Survey",
+        active: true,
+        questions: [
+          { text: "The course materials were clear.", required: true },
+          { text: "The instructor explained the topics effectively.", required: true },
+          { text: "The course workload was appropriate.", required: true },
+        ],
+      },
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
+  }
+
+  const students = [
+    { email: "student@uni.edu.eg", ratings: [5, 4, 4, 5, 4, 4] },
+    { email: "ali@uni.edu.eg", ratings: [4, 3, 3, 4, 5, 3] },
+    { email: "nour@uni.edu.eg", ratings: [5, 4, 4, 3, 4, 5] },
+  ];
+  const comments = [
+    "Clear explanations and useful examples.",
+    "The course was engaging and well organized.",
+    "More practical exercises would be helpful.",
+  ];
+
+  for (let studentIndex = 0; studentIndex < students.length; studentIndex += 1) {
+    const student = students[studentIndex];
+    const codes = Object.keys(courses);
+    for (let courseIndex = 0; courseIndex < codes.length; courseIndex += 1) {
+      const code = codes[courseIndex];
+      const course = courses[code];
+      const survey = await Survey.findOne({
+        course: course._id,
+        title: "Course Feedback Survey",
+      });
+      await Feedback.findOneAndUpdate(
+        { student: users[student.email]._id, course: course._id },
+        {
+          student: users[student.email]._id,
+          course: course._id,
+          survey: survey._id,
+          rating: student.ratings[courseIndex],
+          comment: comments[(studentIndex + courseIndex) % comments.length],
+          anonymous: true,
+          answers: [],
+        },
+        { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      );
+    }
+  }
+
+  const courseStats = await Feedback.countDocuments();
+  console.log(`Demo users, enrollments, surveys and feedback are ready (${courseStats} submissions).`);
+}
+
+if (process.argv[1] && process.argv[1].endsWith("seed.js")) {
+  dotenv.config();
+  connectDatabase()
+    .then(seedAll)
+    .then(() => mongoose.disconnect())
+    .then(() => console.log("Seed completed successfully"))
+    .catch((error) => {
+      console.error("Seed failed:", error.message);
+      process.exit(1);
+    });
 }
