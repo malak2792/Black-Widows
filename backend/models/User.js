@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, minlength: 2, maxlength: 100, trim: true },
     email: {
       type: String,
       required: true,
@@ -18,9 +17,6 @@ const userSchema = new mongoose.Schema(
       default: "student",
       lowercase: true,
     },
-    department: { type: String, maxlength: 100, default: "", trim: true },
-    universityId: { type: String, maxlength: 50, default: "", trim: true },
-    image: { type: String, default: "", trim: true },
   },
   { timestamps: true }
 );

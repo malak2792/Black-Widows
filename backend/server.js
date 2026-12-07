@@ -9,6 +9,7 @@ import enrollmentRoutes from "./routes/enrollments.js";
 import surveyRoutes from "./routes/surveys.js";
 import feedbackRoutes from "./routes/feedback.js";
 import cartRoutes from "./routes/cart.js";
+import profileRoutes from "./routes/profile.js";
 import seedAll from "./seed.js";
 import { connectDatabase } from "./config/db.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
@@ -39,6 +40,7 @@ app.use(
 
 app.use("/uploads", express.static(UPLOADS_DIR));
 app.use("/api", authRoutes);
+app.use("/api", profileRoutes);
 app.use("/api", uploadRoutes);
 app.use("/api", courseRoutes);
 app.use("/api", enrollmentRoutes);

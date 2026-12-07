@@ -6,16 +6,16 @@ import Course from "./models/Course.js";
 import Enrollment from "./models/Enrollment.js";
 import Survey from "./models/Survey.js";
 import Feedback from "./models/Feedback.js";
-import Review from "./models/Review.js";
+import Profile from "./models/Profile.js";
 import { connectDatabase } from "./config/db.js";
 import { SEED_COURSES } from "./seedData.js";
 
 const SEED_USERS = [
-  { name: "Sara Student", email: "student@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
-  { name: "Ali Mahmoud", email: "ali@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
-  { name: "Nour Samir", email: "nour@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
-  { name: "Dr. Omar Salah", email: "instructor@uni.edu.eg", password: "123456", role: "instructor", department: "Computer Science" },
-  { name: "Quality Admin", email: "admin@uni.edu.eg", password: "123456", role: "admin", department: "Quality Assurance" }
+  { fullName: "Rokaya Student", email: "student@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
+  { fullName: "Ali Mahmoud", email: "ali@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
+  { fullName: "Nour Samir", email: "nour@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
+  { fullName: "Dr. Omar Salah", email: "instructor@uni.edu.eg", password: "123456", role: "instructor", department: "Computer Science" },
+  { fullName: "Quality Admin", email: "admin@uni.edu.eg", password: "123456", role: "admin", department: "Quality Assurance" }
 ];
 
 export default async function seedAll() {
@@ -24,10 +24,39 @@ export default async function seedAll() {
     const password = await bcrypt.hash(seed.password, 10);
     const user = await User.findOneAndUpdate(
       { email: seed.email },
-      { ...seed, password },
+      { email: seed.email, password, role: seed.role },
       { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     users[seed.email] = user;
+    await Profile.updateOne(
+      { user: user._id },
+      {
+        $setOnInsert: {
+          user: user._id,
+          fullName: seed.fullName,
+          department: seed.department,
+        },
+      },
+      { upsert: true, runValidators: true }
+    );
+  }
+
+  const legacyUsers = await User.collection
+    .find({}, { projection: { _id: 1, email: 1, name: 1, fullName: 1, department: 1, image: 1, avatar: 1 } })
+    .toArray();
+  for (const legacyUser of legacyUsers) {
+    const profileExists = await Profile.exists({ user: legacyUser._id });
+    if (!profileExists) {
+      await Profile.create({
+        user: legacyUser._id,
+        fullName:
+          legacyUser.fullName ||
+          legacyUser.name ||
+          String(legacyUser.email || "User").split("@")[0],
+        department: legacyUser.department,
+        avatar: legacyUser.avatar || legacyUser.image,
+      });
+    }
   }
 
   const courses = {};

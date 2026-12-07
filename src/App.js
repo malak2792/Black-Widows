@@ -99,8 +99,8 @@ function AppContent() {
   const handleNavigate = (tab) => navigate(TAB_PATHS[tab] || "/");
 
   // عند نجاح الدخول احفظ المستخدم وروح للبروفايل
-  const handleLoginSuccess = (payload) => {
-    login(payload);
+  const handleLoginSuccess = async (payload) => {
+    await login(payload);
     navigate("/profile");
   };
 
@@ -111,8 +111,9 @@ function AppContent() {
 
   // تعديل البروفايل: لو فشل بيرمي الخطأ والبروفايل بيعرضه
   const handleProfileUpdate = async (changes) => {
-    const data = await updateProfile(currentUser.email, changes);
-    updateUser(data.user);
+    const profile = await updateProfile(changes);
+    updateUser(profile);
+    return profile;
   };
 
   const handleOpenCourse = (courseId) => navigate(`/courses/${courseId}`);

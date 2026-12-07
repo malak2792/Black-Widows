@@ -85,7 +85,7 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
             id="course-code"
             name="code"
             type="text"
-            placeholder="e.g., CS309"
+            placeholder="Enter course code"
             value={form.code}
             onChange={handleChange}
           />
@@ -98,7 +98,7 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
             name="department"
             type="text"
             list="department-options"
-            placeholder="e.g., Computer Science"
+            placeholder="Enter department"
             value={form.department}
             onChange={handleChange}
           />
@@ -116,7 +116,7 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
           id="course-title"
           name="title"
           type="text"
-          placeholder="e.g., Full-Stack Web Development"
+          placeholder="Enter course title"
           value={form.title}
           onChange={handleChange}
         />
@@ -128,7 +128,7 @@ function CourseForm({ initialValues, submitLabel, onSubmit, onCancel }) {
           id="course-instructor"
           name="instructor"
           type="text"
-          placeholder="e.g., Dr. Omar Salah"
+          placeholder="Enter instructor name"
           value={form.instructor}
           onChange={handleChange}
         />

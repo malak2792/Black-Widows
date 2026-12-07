@@ -15,8 +15,13 @@ export const registerUser = (user) =>
 export const loginUser = (email, password) =>
   request("post", "/auth/login", { email, password });
 
-export const updateProfile = (email, changes) =>
-  request("put", "/users/me", changes);
+export const getProfile = async () => {
+  const data = await request("get", "/profile/me");
+  return data.profile;
+};
+
+export const updateProfile = (changes) =>
+  request("put", "/profile/me", changes).then((data) => data.profile);
 
 // ---------- الكورسات ----------
 export const getCourses = async () => {

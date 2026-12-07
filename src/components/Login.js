@@ -30,7 +30,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
     try {
       const payload = await loginUser(email.trim(), password);
       setErrors({});
-      onLoginSuccess(payload);
+      await onLoginSuccess(payload);
     } catch (error) {
       setAuthError(error.message);
     }
@@ -51,7 +51,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
           <input
             id="login-email"
             type="email"
-            placeholder="e.g. sara@uni.edu.eg"
+            placeholder="Enter your university email"
             className={errors.email ? "input-error" : ""}
             value={email}
             onChange={(e) => {

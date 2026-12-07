@@ -83,7 +83,7 @@ cd backend
 npm run seed
 ```
 
-The seed updates demo accounts and creates missing demo courses, enrollments, surveys, and feedback. Do not use seed data in production.
+The seed updates demo accounts, migrates existing users without profiles, and creates missing demo courses, enrollments, surveys, and feedback. Do not use seed data in production.
 
 ## Authentication
 
@@ -103,7 +103,8 @@ Authentication and users:
 POST /api/auth/register
 POST /api/auth/login
 GET  /api/auth/me
-PUT  /api/users/me
+GET  /api/profile/me
+PUT  /api/profile/me
 GET  /api/users
 PUT  /api/users/:id
 ```

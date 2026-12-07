@@ -2,6 +2,7 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import Profile from "../models/Profile.js";
 import { protect, allowRoles } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -20,12 +21,13 @@ const createToken = (user) =>
   });
 
 router.post("/auth/register", async (req, res, next) => {
+  let user;
   try {
-    const { name, email, password, role, department, universityId } = req.body;
-    if (!String(name || "").trim() || !String(email || "").trim() || !password) {
+    const { fullName, email, password, role, department, phone } = req.body;
+    if (!String(fullName || "").trim() || !String(email || "").trim() || !password) {
       return res.status(400).json({
         success: false,
-        message: "Name, email and password are required",
+        message: "Full name, email and password are required",
         data: null,
       });
     }
@@ -36,19 +38,30 @@ router.post("/auth/register", async (req, res, next) => {
         data: null,
       });
     }
-    const hashed = await bcrypt.hash(password, 10);
+
     const requestedRole = String(role || "student").toLowerCase();
     const allowedRole = ["student", "instructor"].includes(requestedRole)
       ? requestedRole
       : "student";
-    const user = await User.create({
-      name: String(name).trim(),
+    const hashedPassword = await bcrypt.hash(password, 10);
+    user = await User.create({
       email,
-      password: hashed,
+      password: hashedPassword,
       role: allowedRole,
-      department,
-      universityId
     });
+
+    try {
+      await Profile.create({
+        user: user._id,
+        fullName: String(fullName).trim(),
+        department,
+        phone,
+      });
+    } catch (profileError) {
+      await User.deleteOne({ _id: user._id });
+      throw profileError;
+    }
+
     res.status(201).json({
       success: true,
       message: "Account created successfully",
@@ -76,9 +89,11 @@ router.post("/auth/register", async (req, res, next) => {
 router.post("/auth/login", async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email: String(email || "").toLowerCase() }).select("+password");
-    const ok = user && (await bcrypt.compare(password || "", user.password));
-    if (!ok) {
+    const user = await User.findOne({
+      email: String(email || "").toLowerCase(),
+    }).select("+password");
+    const isValid = user && (await bcrypt.compare(password || "", user.password));
+    if (!isValid) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
@@ -98,85 +113,54 @@ router.post("/auth/login", async (req, res, next) => {
 router.get("/auth/me", protect, async (req, res) => {
   res.json({
     success: true,
-    message: "Profile retrieved",
+    message: "Account retrieved",
     data: { user: toSafe(req.user) },
   });
 });
 
-router.put("/users/me", protect, async (req, res, next) => {
+router.get("/users", protect, allowRoles("admin"), async (req, res, next) => {
   try {
-    const allowed = ["name", "department", "universityId", "image"];
+    const users = await User.find().sort({ createdAt: -1 });
+    res.json({
+      success: true,
+      message: "Users retrieved",
+      data: { users: users.map((user) => toSafe(user)) },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put("/users/:id", protect, allowRoles("admin"), async (req, res, next) => {
+  try {
     const changes = {};
-    allowed.forEach((field) => {
+    ["email", "role"].forEach((field) => {
       if (req.body[field] !== undefined) changes[field] = req.body[field];
     });
-
-    router.get("/users", protect, allowRoles("admin"), async (req, res, next) => {
-      try {
-        const users = await User.find().sort({ createdAt: -1 });
-        res.json({
-          success: true,
-          message: "Users retrieved",
-          data: { users: users.map((user) => toSafe(user)) },
-        });
-      } catch (error) {
-        next(error);
-      }
-    });
-
-    router.put("/users/:id", protect, allowRoles("admin"), async (req, res, next) => {
-      try {
-        const allowed = ["name", "email", "role", "department", "universityId", "image"];
-        const changes = {};
-        allowed.forEach((field) => {
-          if (req.body[field] !== undefined) changes[field] = req.body[field];
-        });
-        if (changes.role) {
-          changes.role = String(changes.role).toLowerCase();
-          if (!["student", "instructor", "admin"].includes(changes.role)) {
-            return res.status(400).json({
-              success: false,
-              message: "Invalid role",
-              data: null,
-            });
-          }
-        }
-        const user = await User.findByIdAndUpdate(req.params.id, changes, {
-          new: true,
-          runValidators: true,
-        });
-        if (!user) {
-          return res.status(404).json({ success: false, message: "User not found", data: null });
-        }
-        res.json({
-          success: true,
-          message: "User updated",
-          data: { user: toSafe(user) },
-        });
-      } catch (error) {
-        next(error);
-      }
-    });
-
-    // الصورة لازم تكون لينك او فاضيه (يعني حذف الصورة)
-    if (changes.image !== undefined) {
-      const img = String(changes.image).trim();
-      if (img && !/^https?:\/\//i.test(img)) {
+    if (changes.role) {
+      changes.role = String(changes.role).toLowerCase();
+      if (!["student", "instructor", "admin"].includes(changes.role)) {
         return res.status(400).json({
           success: false,
-          message: "Image must be a valid link",
+          message: "Invalid role",
           data: null,
         });
       }
-      changes.image = img;
     }
-    const user = await User.findByIdAndUpdate(req.user._id, changes, {
+    const user = await User.findByIdAndUpdate(req.params.id, changes, {
       new: true,
       runValidators: true,
     });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+        data: null,
+      });
+    }
     res.json({
       success: true,
-      message: "Profile updated",
+      message: "User updated",
       data: { user: toSafe(user) },
     });
   } catch (error) {

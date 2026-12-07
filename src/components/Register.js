@@ -17,7 +17,6 @@ function Register({ onSwitchToLogin }) {
   const [fullName, setFullName] = useState(draft.fullName || "");
   const [email, setEmail] = useState(draft.email || "");
   const [role, setRole] = useState(draft.role || "student");
-  const [universityId, setUniversityId] = useState(draft.universityId || "");
   const [department, setDepartment] = useState(draft.department || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -29,9 +28,9 @@ function Register({ onSwitchToLogin }) {
   useEffect(() => {
     sessionStorage.setItem(
       DRAFT_KEY,
-      JSON.stringify({ fullName, email, role, universityId, department })
+      JSON.stringify({ fullName, email, role, department })
     );
-  }, [fullName, email, role, universityId, department]);
+  }, [fullName, email, role, department]);
 
   const clearFieldError = (fieldName) => {
     setErrors((prev) => {
@@ -63,10 +62,6 @@ function Register({ onSwitchToLogin }) {
       newErrors.email = "Please enter a valid email address.";
     }
 
-    if (!universityId.trim()) {
-      newErrors.universityId = "Please enter your university ID.";
-    }
-
     if (!department.trim()) {
       newErrors.department = "Please enter your department.";
     }
@@ -92,10 +87,9 @@ function Register({ onSwitchToLogin }) {
 
     try {
       await registerUser({
-        name: fullName.trim(),
+        fullName: fullName.trim(),
         email: email.trim(),
         role,
-        universityId: universityId.trim(),
         department: department.trim(),
         password,
       });
@@ -105,7 +99,6 @@ function Register({ onSwitchToLogin }) {
       setFullName("");
       setEmail("");
       setRole("student");
-      setUniversityId("");
       setDepartment("");
       setPassword("");
       setConfirmPassword("");
@@ -134,7 +127,7 @@ function Register({ onSwitchToLogin }) {
           <input
             id="reg-fullname"
             type="text"
-            placeholder="e.g., Sara Ahmed"
+            placeholder="Enter your full name"
             className={errors.fullName ? "input-error" : ""}
             value={fullName}
             onChange={(e) => {
@@ -152,7 +145,7 @@ function Register({ onSwitchToLogin }) {
           <input
             id="reg-email"
             type="email"
-            placeholder="e.g., sara@uni.edu.eg"
+            placeholder="Enter your university email"
             className={errors.email ? "input-error" : ""}
             value={email}
             onChange={(e) => {
@@ -165,45 +158,12 @@ function Register({ onSwitchToLogin }) {
           )}
         </div>
 
-        <div className="form-row-2">
-          <div className="form-group">
-            <label htmlFor="reg-role">Role</label>
-            <select
-              id="reg-role"
-              className="form-select"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option value="student">Student</option>
-              <option value="instructor">Instructor</option>
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="reg-id">University ID</label>
-            <input
-              id="reg-id"
-              type="text"
-              placeholder="e.g., 20230145"
-              className={errors.universityId ? "input-error" : ""}
-              value={universityId}
-              onChange={(e) => {
-                setUniversityId(e.target.value);
-                clearFieldError("universityId");
-              }}
-            />
-            {errors.universityId && (
-              <span className="field-error">{errors.universityId}</span>
-            )}
-          </div>
-        </div>
-
         <div className="form-group">
           <label htmlFor="reg-dept">Department</label>
           <input
             id="reg-dept"
             type="text"
-            placeholder="e.g., Computer Science"
+            placeholder="Enter your department"
             className={errors.department ? "input-error" : ""}
             value={department}
             onChange={(e) => {
@@ -214,6 +174,19 @@ function Register({ onSwitchToLogin }) {
           {errors.department && (
             <span className="field-error">{errors.department}</span>
           )}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="reg-role">Role</label>
+          <select
+            id="reg-role"
+            className="form-select"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+          >
+            <option value="student">Student</option>
+            <option value="instructor">Instructor</option>
+          </select>
         </div>
 
         <div className="form-row-2">

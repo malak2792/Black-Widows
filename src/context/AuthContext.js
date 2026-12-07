@@ -4,6 +4,18 @@ import { normalizeRole } from "../utils/roles";
 
 const AuthContext = createContext(null);
 
+const combineAccountAndProfile = (account, profile) => ({
+  ...account,
+  email: profile.user.email,
+  role: normalizeRole(profile.user.role),
+  name: profile.fullName,
+  fullName: profile.fullName,
+  phone: profile.phone || "",
+  department: profile.department || "",
+  image: profile.avatar || "",
+  avatar: profile.avatar || "",
+});
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
@@ -21,13 +33,13 @@ export function AuthProvider({ children }) {
       setLoading(false);
       return;
     }
-    api
-      .get("/auth/me")
-      .then((response) => {
-        const current = response.data.data.user;
-        const normalized = { ...current, role: normalizeRole(current.role) };
-        setUser(normalized);
-        localStorage.setItem("currentUser", JSON.stringify(normalized));
+    Promise.all([api.get("/auth/me"), api.get("/profile/me")])
+      .then(([accountResponse, profileResponse]) => {
+        const account = accountResponse.data.data.user;
+        const profile = profileResponse.data.data.profile;
+        const current = combineAccountAndProfile(account, profile);
+        setUser(current);
+        localStorage.setItem("currentUser", JSON.stringify(current));
       })
       .catch(() => {
         setUser(null);
@@ -37,14 +49,21 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = (payload) => {
-    const normalized = {
-      ...payload.user,
-      role: normalizeRole(payload.user.role),
-    };
+  const login = async (payload) => {
     localStorage.setItem("token", payload.token);
-    localStorage.setItem("currentUser", JSON.stringify(normalized));
-    setUser(normalized);
+    try {
+      const response = await api.get("/profile/me");
+      const normalized = combineAccountAndProfile(
+        payload.user,
+        response.data.data.profile
+      );
+      localStorage.setItem("currentUser", JSON.stringify(normalized));
+      setUser(normalized);
+    } catch (error) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("currentUser");
+      throw error;
+    }
   };
 
   const logout = () => {
@@ -53,8 +72,8 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const updateUser = (updated) => {
-    const normalized = { ...updated, role: normalizeRole(updated.role) };
+  const updateUser = (profile) => {
+    const normalized = combineAccountAndProfile(user, profile);
     localStorage.setItem("currentUser", JSON.stringify(normalized));
     setUser(normalized);
   };

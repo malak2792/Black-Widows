@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ImageUpload from "./ImageUpload";
+import { getProfile } from "../utils/storageApi";
 
 function Profile({
   user,
@@ -8,17 +9,45 @@ function Profile({
   onGoToRegister,
   onUpdateProfile,
 }) {
-  // حالة التعديل وبيانات الفورم
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState({
-    name: "",
+    fullName: "",
+    phone: "",
     department: "",
-    universityId: "",
-    image: "",
+    avatar: "",
   });
   const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const userId = user?.id;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!userId) {
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+    setLoading(true);
+    setLoadError("");
+    getProfile()
+      .then((data) => {
+        if (!cancelled) setProfile(data);
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(error.message || "Failed to load profile.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   if (!user) {
     return (
@@ -27,7 +56,6 @@ function Profile({
         <p className="card-subtitle">
           Please login or create an account first to view your profile.
         </p>
-
         <div className="empty-actions">
           <button type="button" className="btn-primary" onClick={onGoToLogin}>
             Go to Login
@@ -44,13 +72,34 @@ function Profile({
     );
   }
 
-  // ابدأ التعديل بالبيانات الحالية
+  if (loading) {
+    return (
+      <div className="auth-card profile-card">
+        <div className="empty-state">Loading profile...</div>
+      </div>
+    );
+  }
+
+  if (loadError || !profile) {
+    return (
+      <div className="auth-card profile-card">
+        <div className="alert-box error-box">
+          {loadError || "Profile not found."}
+        </div>
+      </div>
+    );
+  }
+
+  const email = profile.user?.email || user.email;
+  const role = profile.user?.role || user.role;
+  const roleLabel = role.charAt(0).toUpperCase() + role.slice(1);
+
   const handleStartEdit = () => {
     setForm({
-      name: user.name || "",
-      department: user.department || "",
-      universityId: user.universityId || "",
-      image: user.image || "",
+      fullName: profile.fullName || "",
+      phone: profile.phone || "",
+      department: profile.department || "",
+      avatar: profile.avatar || "",
     });
     setUploading(false);
     setErrors({});
@@ -60,20 +109,19 @@ function Profile({
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((previous) => ({ ...previous, [name]: value }));
     if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
+      setErrors((previous) => ({ ...previous, [name]: "" }));
     }
   };
 
-  // تعديل دالة الحفظ لتصبح async وتحال مع خطأ الباك إند
   const handleSave = async (e) => {
     e.preventDefault();
     if (uploading) return;
 
     const newErrors = {};
-    if (!form.name.trim()) {
-      newErrors.name = "Please enter your full name.";
+    if (!form.fullName.trim()) {
+      newErrors.fullName = "Please enter your full name.";
     }
     if (!form.department.trim()) {
       newErrors.department = "Please enter your department.";
@@ -82,16 +130,17 @@ function Profile({
     if (Object.keys(newErrors).length > 0) return;
 
     try {
-      await onUpdateProfile({
-        name: form.name.trim(),
+      const updatedProfile = await onUpdateProfile({
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim(),
         department: form.department.trim(),
-        universityId: form.universityId.trim(),
-        image: form.image,
+        avatar: form.avatar,
       });
+      setProfile(updatedProfile);
       setIsEditing(false);
       setSuccessMessage("Profile updated successfully.");
     } catch (error) {
-      setErrors({ name: error.message || "Failed to update profile." });
+      setErrors({ fullName: error.message || "Failed to update profile." });
     }
   };
 
@@ -99,23 +148,23 @@ function Profile({
     <div className="auth-card profile-card">
       <div
         className="avatar-circle"
-        style={user.image ? { padding: 0, overflow: "hidden" } : undefined}
+        style={profile.avatar ? { padding: 0, overflow: "hidden" } : undefined}
       >
-        {user.image ? (
+        {profile.avatar ? (
           <img
-            src={user.image}
-            alt={`${user.name} profile`}
+            src={profile.avatar}
+            alt={`${profile.fullName} profile`}
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
-        ) : user.name ? (
-          user.name.charAt(0).toUpperCase()
+        ) : profile.fullName ? (
+          profile.fullName.charAt(0).toUpperCase()
         ) : (
           "S"
         )}
       </div>
-      <h2 className="card-title">{user.name}</h2>
+      <h2 className="card-title">{profile.fullName}</h2>
       <p className="card-subtitle">
-        {user.role || "Student"} • {user.department || "Computer Science"}
+        {roleLabel} • {profile.department || "Department not provided"}
       </p>
 
       {successMessage && (
@@ -123,13 +172,14 @@ function Profile({
       )}
 
       {isEditing ? (
-        /* فورم تعديل البيانات */
         <form onSubmit={handleSave} noValidate style={{ textAlign: "left" }}>
           <ImageUpload
             variant="avatar"
             label="Profile Picture"
-            value={form.image}
-            onChange={(url) => setForm((prev) => ({ ...prev, image: url }))}
+            value={form.avatar}
+            onChange={(url) =>
+              setForm((previous) => ({ ...previous, avatar: url }))
+            }
             onUploadingChange={setUploading}
           />
 
@@ -137,13 +187,15 @@ function Profile({
             <label htmlFor="profile-name">Full Name</label>
             <input
               id="profile-name"
-              name="name"
+              name="fullName"
               type="text"
-              className={errors.name ? "input-error" : ""}
-              value={form.name}
+              className={errors.fullName ? "input-error" : ""}
+              value={form.fullName}
               onChange={handleChange}
             />
-            {errors.name && <span className="field-error">{errors.name}</span>}
+            {errors.fullName && (
+              <span className="field-error">{errors.fullName}</span>
+            )}
           </div>
 
           <div className="form-group">
@@ -151,18 +203,18 @@ function Profile({
             <input
               id="profile-email"
               type="email"
-              value={user.email}
+              value={email}
               disabled
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="profile-id">University ID</label>
+            <label htmlFor="profile-phone">Phone</label>
             <input
-              id="profile-id"
-              name="universityId"
-              type="text"
-              value={form.universityId}
+              id="profile-phone"
+              name="phone"
+              type="tel"
+              value={form.phone}
               onChange={handleChange}
             />
           </div>
@@ -204,23 +256,23 @@ function Profile({
           <div className="profile-info">
             <div className="info-row">
               <span className="info-label">University Email</span>
-              <span className="info-value">{user.email}</span>
+              <span className="info-value">{email}</span>
             </div>
-            {user.universityId && (
+            {profile.phone && (
               <div className="info-row">
-                <span className="info-label">University ID</span>
-                <span className="info-value">{user.universityId}</span>
+                <span className="info-label">Phone</span>
+                <span className="info-value">{profile.phone}</span>
               </div>
             )}
             <div className="info-row">
               <span className="info-label">Department</span>
               <span className="info-value">
-                {user.department || "Computer Science"}
+                {profile.department || "Department not provided"}
               </span>
             </div>
             <div className="info-row">
               <span className="info-label">Account Role</span>
-              <span className="info-value">{user.role || "Student"}</span>
+              <span className="info-value">{roleLabel}</span>
             </div>
           </div>
 
