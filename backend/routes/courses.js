@@ -104,6 +104,26 @@ router.get("/reviews", protect, allowRoles("instructor", "admin"), async (req, r
   }
 });
 
+router.get("/reviews/summary", async (req, res, next) => {
+  try {
+    const reviews = await Review.find()
+      .select("courseId rating")
+      .lean();
+    res.json({
+      success: true,
+      message: "Review summary retrieved",
+      data: {
+        reviews: reviews.map((review) => ({
+          courseId: review.courseId,
+          rating: review.rating,
+        })),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.get("/courses/:id/reviews", async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {

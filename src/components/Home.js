@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import CourseCard from "./CourseCard";
 import { getCourses, getReviews, calcStats } from "../utils/storageApi";
+import { isInstructor } from "../utils/roles";
 
 // الصفحة الرئيسية: ترحيب + أرقام سريعة + أعلى الكورسات تقييماً
 function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
@@ -8,7 +9,7 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const isInstructor = !!user && user.role === "Instructor";
+  const isInstructorUser = !!user && isInstructor(user);
 
   useEffect(() => {
     Promise.all([getCourses(), getReviews()])
@@ -56,7 +57,7 @@ function Home({ user, onNavigate, onOpenCourse, onCartChange }) {
             : "Welcome to Course Feedback & Evaluation"}
         </h1>
         <p>
-          {isInstructor
+          {isInstructorUser
             ? "Review the feedback on your courses and see how students rate them."
             : "Rate your courses, share honest feedback, and help instructors improve."}
         </p>

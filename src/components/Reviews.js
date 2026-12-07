@@ -5,6 +5,7 @@ import {
   addReview,
   deleteReview,
 } from "../utils/storageApi";
+import { isStudent } from "../utils/roles";
 
 // تقييمات الكورس: اضافه + عرض (طالب واحد = تقييم واحد)
 function Reviews({ courseId, user, onChange }) {
@@ -45,11 +46,9 @@ function Reviews({ courseId, user, onChange }) {
     (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
   );
 
-  const isStudent = user && user.role !== "Instructor";
+  const isStudentUser = !!user && isStudent(user);
   // هل الطالب قيّم الكورس قبل كده
-  const myReview = isStudent
-    ? sorted.find((r) => r.userEmail.toLowerCase() === user.email.toLowerCase())
-    : null;
+  const myReview = null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -120,13 +119,13 @@ function Reviews({ courseId, user, onChange }) {
         <div className="hint-box">Login as a student to write a review.</div>
       )}
 
-      {user && !isStudent && (
+      {user && !isStudentUser && (
         <div className="hint-box">
           Instructors can read reviews but cannot write them.
         </div>
       )}
 
-      {isStudent && myReview && (
+      {isStudentUser && myReview && (
         <div className="hint-box">
           You already reviewed this course.{" "}
           <button type="button" className="link-btn" onClick={handleDeleteMine}>
@@ -137,7 +136,7 @@ function Reviews({ courseId, user, onChange }) {
       )}
 
       {/* فورم التقييم */}
-      {isStudent && loaded && !myReview && (
+      {isStudentUser && loaded && !myReview && (
         <form className="review-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <span className="field-label">Your Rating</span>

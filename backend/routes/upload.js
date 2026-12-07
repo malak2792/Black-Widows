@@ -38,13 +38,23 @@ router.post("/upload", (req, res) => {
     if (err) {
       const message =
         err.code === "LIMIT_FILE_SIZE" ? "Image is too large. Maximum size is 5 MB." : err.message;
-      return res.status(400).json({ message });
+      return res.status(400).json({ success: false, message, data: null });
     }
-    if (!req.file) return res.status(400).json({ message: "No image uploaded" });
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No image uploaded",
+        data: null,
+      });
+    }
 
     // اللينك اللي هيتخزن في الداتابيز
     const url = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
-    res.status(201).json({ url });
+    res.status(201).json({
+      success: true,
+      message: "Image uploaded",
+      data: { url },
+    });
   });
 });
 

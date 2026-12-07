@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { API_URL } from "../utils/api";
+import api from "../utils/api";
 
 const MAX_SIZE_MB = 5;
 
@@ -8,16 +8,10 @@ async function uploadImage(file) {
   const data = new FormData();
   data.append("image", file);
 
-  let res;
-  try {
-    res = await fetch(`${API_URL}/upload`, { method: "POST", body: data });
-  } catch {
-    throw new Error("Could not reach the server. Is the backend running?");
-  }
-
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.message || "Image upload failed.");
-  return json.url;
+  const response = await api.post("/upload", data, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data.url || response.data.data?.url;
 }
 
 // رفع صوره + معاينه (preview) + حذفها

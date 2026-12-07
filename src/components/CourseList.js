@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import CourseCard from "./CourseCard";
 import CourseSearch from "./CourseSearch";
 import { getCourses, getReviews, calcStats } from "../utils/storageApi";
+import { isInstructor } from "../utils/roles";
 
 // قايمة الكورسات مع البحث والفلترة
 function CourseList({
@@ -21,7 +22,7 @@ function CourseList({
   const [error, setError] = useState("");
 
   // الدكتور بس هو اللي يقدر يضيف كورس
-  const isInstructor = !!user && user.role === "Instructor";
+  const isInstructorUser = !!user && isInstructor(user);
 
   // هات الكورسات والتقييمات من الباك أول ما الصفحة تفتح
   useEffect(() => {
@@ -93,7 +94,7 @@ function CourseList({
           </p>
         </div>
 
-        {isInstructor && (
+        {isInstructorUser && (
           <button
             type="button"
             className="btn-primary btn-inline"

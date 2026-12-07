@@ -1,81 +1,68 @@
-import { API_URL } from "./api";
+import api from "./api";
 
-// دالة واحدة لكل الطلبات: بترجع الداتا او ترمي خطأ برسالة مفهومه
-const request = async (path, options = {}) => {
-  // ايميل المستخدم الحالي بيتبعت مع كل طلب عشان الباك يتأكد من الرول
-  let email = "";
-  try {
-    const stored = JSON.parse(localStorage.getItem("currentUser"));
-    email = stored && stored.email ? stored.email : "";
-  } catch (error) {
-    email = "";
-  }
-
-  let response;
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      headers: {
-        "Content-Type": "application/json",
-        ...(email ? { "x-user-email": email } : {}),
-      },
-      ...options,
-    });
-  } catch (error) {
-    throw new Error("Cannot reach the server. Is the backend running?");
-  }
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    if (response.status === 413) throw new Error("The image is too large.");
-    throw new Error(data.message || "Request failed");
-  }
-  return data;
+const request = async (method, path, body) => {
+  const response =
+    method === "get"
+      ? await api.get(path)
+      : await api[method](path, body);
+  return response.data.data;
 };
 
 // ---------- المستخدمين ----------
 export const registerUser = (user) =>
-  request("/auth/register", { method: "POST", body: JSON.stringify(user) });
+  request("post", "/auth/register", user);
 
 export const loginUser = (email, password) =>
-  request("/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
+  request("post", "/auth/login", { email, password });
 
 export const updateProfile = (email, changes) =>
-  request(`/users/${encodeURIComponent(email)}`, {
-    method: "PUT",
-    body: JSON.stringify(changes),
-  });
+  request("put", "/users/me", changes);
 
 // ---------- الكورسات ----------
-export const getCourses = () => request("/courses");
+export const getCourses = async () => {
+  const data = await request("get", "/courses");
+  return data.courses || [];
+};
 
-export const getCourseById = (id) => request(`/courses/${id}`).catch(() => null);
+export const getCourseById = async (id) => {
+  try {
+    const data = await request("get", `/courses/${id}`);
+    return data.course || null;
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    throw error;
+  }
+};
 
 export const createCourse = (course) =>
-  request("/courses", { method: "POST", body: JSON.stringify(course) });
+  request("post", "/courses", course).then((data) => data.course);
 
 export const updateCourse = (id, course) =>
-  request(`/courses/${id}`, { method: "PUT", body: JSON.stringify(course) });
+  request("put", `/courses/${id}`, course).then((data) => data.course);
 
 export const deleteCourse = (id) =>
-  request(`/courses/${id}`, { method: "DELETE" });
+  api.delete(`/courses/${id}`);
 
 // ---------- التقييمات ----------
-export const getReviews = () => request("/reviews");
+export const getReviews = async () => {
+  try {
+    const data = await request("get", "/reviews/summary");
+    return data.reviews || [];
+  } catch {
+    return [];
+  }
+};
 
-export const getReviewsByCourse = (courseId) =>
-  request(`/courses/${courseId}/reviews`);
+export const getReviewsByCourse = async (courseId) => {
+  const data = await request("get", `/courses/${courseId}/reviews`);
+  return data.reviews || [];
+};
 
 export const addReview = (courseId, review) =>
-  request(`/courses/${courseId}/reviews`, {
-    method: "POST",
-    body: JSON.stringify(review),
-  });
+  request("post", `/courses/${courseId}/reviews`, review).then((data) => data.review);
 
 export const deleteReview = (reviewId) =>
-  request(`/reviews/${reviewId}`, { method: "DELETE" });
+  api.delete(`/reviews/${reviewId}`);
 
 // حساب المتوسط من قايمة تقييمات جاهزه (من غير طلبات)
 export const calcStats = (reviews) => {
@@ -85,10 +72,16 @@ export const calcStats = (reviews) => {
 };
 
 // ---------- السله ----------
-export const getCart = (email) => request(`/cart/${encodeURIComponent(email)}`);
+export const getCart = async () => {
+  try {
+    const data = await request("get", "/cart");
+    return (data.courseIds || []).map((course) =>
+      typeof course === "string" ? course : course.id
+    );
+  } catch {
+    return [];
+  }
+};
 
 export const saveCart = (email, courseIds) =>
-  request(`/cart/${encodeURIComponent(email)}`, {
-    method: "PUT",
-    body: JSON.stringify({ courseIds }),
-  });
+  request("put", "/cart", { courseIds });

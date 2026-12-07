@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import StarRating from "./StarRating";
 import { getCart, saveCart } from "../utils/storageApi";
+import { isStudent as studentRole } from "../utils/roles";
 
 // 6 الوان فاتحه للمواد (الاستايل في App.css: thumb-0 ... thumb-5)
 const THUMB_COUNT = 6;
@@ -21,7 +22,7 @@ function CourseCard({
   const [busy, setBusy] = useState(false);
 
   // السله للطلاب بس
-  const isStudent = !!user && user.role !== "Instructor";
+  const isStudent = !!user && studentRole(user);
   const email = user ? user.email : null;
 
   // هات حاله السله للطالب من الباك

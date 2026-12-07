@@ -9,6 +9,7 @@ import {
   saveCart,
   calcStats,
 } from "../utils/storageApi";
+import { isInstructor, isStudent } from "../utils/roles";
 
 // صفحه تفاصيل كورس + الاكشنز + التقييمات
 function CourseDetails({
@@ -28,8 +29,8 @@ function CourseDetails({
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((n) => n + 1);
 
-  const isInstructor = user && user.role === "Instructor";
-  const isStudent = user && !isInstructor;
+  const isInstructorUser = !!user && isInstructor(user);
+  const isStudentUser = !!user && isStudent(user);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,7 +40,7 @@ function CourseDetails({
         const [courseData, reviewList, cart] = await Promise.all([
           getCourseById(courseId),
           getReviewsByCourse(courseId).catch(() => []),
-          isStudent ? getCart(user.email).catch(() => []) : Promise.resolve([]),
+          isStudentUser ? getCart(user.email).catch(() => []) : Promise.resolve([]),
         ]);
         if (cancelled) return;
         setCourse(courseData);
@@ -161,7 +162,7 @@ function CourseDetails({
               </>
             )}
 
-            {isStudent && (
+            {isStudentUser && (
               <button
                 type="button"
                 className={inCart ? "btn-secondary" : "btn-primary btn-inline"}
@@ -171,7 +172,7 @@ function CourseDetails({
               </button>
             )}
 
-            {isInstructor && (
+            {isInstructorUser && (
               <>
                 <button
                   type="button"

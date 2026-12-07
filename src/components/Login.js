@@ -28,9 +28,9 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
     }
 
     try {
-      const user = await loginUser(email.trim(), password);
+      const payload = await loginUser(email.trim(), password);
       setErrors({});
-      onLoginSuccess(user);
+      onLoginSuccess(payload);
     } catch (error) {
       setAuthError(error.message);
     }

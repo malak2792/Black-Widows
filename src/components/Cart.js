@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { getCart, saveCart, getCourses } from "../utils/storageApi";
+import { isInstructor, isStudent } from "../utils/roles";
 
 // سله الكورسات اللي الطالب هيقيمها
 function Cart({ user, onOpenCourse, onCartChange, onNavigate }) {
@@ -8,7 +9,7 @@ function Cart({ user, onOpenCourse, onCartChange, onNavigate }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user || user.role === "Instructor") {
+    if (!user || isInstructor(user)) {
       setLoading(false);
       return;
     }
@@ -39,7 +40,7 @@ function Cart({ user, onOpenCourse, onCartChange, onNavigate }) {
     );
   }
 
-  if (user.role === "Instructor") {
+  if (isInstructor(user) || !isStudent(user)) {
     return (
       <div className="auth-card profile-empty-card">
         <h2 className="card-title">Your Cart</h2>

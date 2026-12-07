@@ -16,7 +16,7 @@ function Register({ onSwitchToLogin }) {
 
   const [fullName, setFullName] = useState(draft.fullName || "");
   const [email, setEmail] = useState(draft.email || "");
-  const [role, setRole] = useState(draft.role || "Student");
+  const [role, setRole] = useState(draft.role || "student");
   const [universityId, setUniversityId] = useState(draft.universityId || "");
   const [department, setDepartment] = useState(draft.department || "");
   const [password, setPassword] = useState("");
@@ -104,7 +104,7 @@ function Register({ onSwitchToLogin }) {
       setSuccessMessage("Account created successfully! You can now log in.");
       setFullName("");
       setEmail("");
-      setRole("Student");
+      setRole("student");
       setUniversityId("");
       setDepartment("");
       setPassword("");
@@ -174,8 +174,8 @@ function Register({ onSwitchToLogin }) {
               value={role}
               onChange={(e) => setRole(e.target.value)}
             >
-              <option value="Student">Student</option>
-              <option value="Instructor">Instructor</option>
+              <option value="student">Student</option>
+              <option value="instructor">Instructor</option>
             </select>
           </div>
 

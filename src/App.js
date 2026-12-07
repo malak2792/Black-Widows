@@ -19,6 +19,9 @@ import CreateCourse from "./components/CreateCourse";
 import UpdateCourse from "./components/UpdateCourse";
 import Cart from "./components/Cart";
 import { getCart, updateProfile } from "./utils/storageApi";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { isInstructor, isStudent } from "./utils/roles";
 import "./App.css";
 
 // تحويل اسم التبويب القديم لمسار
@@ -65,7 +68,7 @@ function UpdateCourseRoute({ user, onDone }) {
 
 // حماية الصفحات: الدكتور بس يدخلها، غيره يتحول لصفحة الكورسات
 function InstructorRoute({ user, children }) {
-  if (!user || user.role !== "Instructor") {
+  if (!user || !isInstructor(user)) {
     return <Navigate to="/courses" replace />;
   }
   return children;
@@ -74,15 +77,7 @@ function InstructorRoute({ user, children }) {
 function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
-
-  // المستخدم الحالي (الجلسه محفوظه في المتصفح)
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("currentUser"));
-    } catch (error) {
-      return null;
-    }
-  });
+  const { user: currentUser, login, logout, updateUser } = useAuth();
 
   // عدد الكورسات في السله (بيتجاب من الباك)
   const [cartCount, setCartCount] = useState(0);
@@ -90,7 +85,7 @@ function AppContent() {
   const refreshCart = () => setCartVersion((v) => v + 1);
 
   useEffect(() => {
-    if (!currentUser || currentUser.role === "Instructor") {
+    if (!currentUser || isInstructor(currentUser)) {
       setCartCount(0);
       return;
     }
@@ -102,24 +97,20 @@ function AppContent() {
   const handleNavigate = (tab) => navigate(TAB_PATHS[tab] || "/");
 
   // عند نجاح الدخول احفظ المستخدم وروح للبروفايل
-  const handleLoginSuccess = (user) => {
-    const { password, ...safeUser } = user;
-    setCurrentUser(safeUser);
-    localStorage.setItem("currentUser", JSON.stringify(safeUser));
+  const handleLoginSuccess = (payload) => {
+    login(payload);
     navigate("/profile");
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("currentUser");
-    setCurrentUser(null);
+    logout();
     navigate("/login");
   };
 
   // تعديل البروفايل: لو فشل بيرمي الخطأ والبروفايل بيعرضه
   const handleProfileUpdate = async (changes) => {
     const data = await updateProfile(currentUser.email, changes);
-    localStorage.setItem("currentUser", JSON.stringify(data));
-    setCurrentUser(data);
+    updateUser(data.user);
   };
 
   const handleOpenCourse = (courseId) => navigate(`/courses/${courseId}`);
@@ -158,7 +149,7 @@ function AppContent() {
             Courses
           </NavLink>
           {/* السله للطالب والزائر بس (الدكتور مش بيستخدمها) */}
-          {(!currentUser || currentUser.role !== "Instructor") && (
+          {(!currentUser || isStudent(currentUser)) && (
             <NavLink
               to="/cart"
               className={({ isActive }) =>
@@ -263,12 +254,14 @@ function AppContent() {
           <Route
             path="/cart"
             element={
-              <Cart
-                user={currentUser}
-                onOpenCourse={handleOpenCourse}
-                onCartChange={refreshCart}
-                onNavigate={handleNavigate}
-              />
+              <ProtectedRoute roles={["student"]}>
+                <Cart
+                  user={currentUser}
+                  onOpenCourse={handleOpenCourse}
+                  onCartChange={refreshCart}
+                  onNavigate={handleNavigate}
+                />
+              </ProtectedRoute>
             }
           />
           <Route
@@ -287,13 +280,15 @@ function AppContent() {
           <Route
             path="/profile"
             element={
-              <Profile
-                user={currentUser}
-                onLogout={handleLogout}
-                onGoToLogin={() => navigate("/login")}
-                onGoToRegister={() => navigate("/register")}
-                onUpdateProfile={handleProfileUpdate}
-              />
+              <ProtectedRoute>
+                <Profile
+                  user={currentUser}
+                  onLogout={handleLogout}
+                  onGoToLogin={() => navigate("/login")}
+                  onGoToRegister={() => navigate("/register")}
+                  onUpdateProfile={handleProfileUpdate}
+                />
+              </ProtectedRoute>
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -305,9 +300,11 @@ function AppContent() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <AppContent />
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

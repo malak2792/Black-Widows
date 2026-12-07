@@ -1,6 +1,7 @@
 import React from "react";
 import CourseForm from "./CourseForm";
 import { createCourse } from "../utils/storageApi";
+import { isInstructor } from "../utils/roles";
 
 // صفحه اضافه كورس جديد (لاي مستخدم مسجل دخول)
 function CreateCourse({ user, onDone, onCancel }) {
@@ -35,7 +36,7 @@ function CreateCourse({ user, onDone, onCancel }) {
         initialValues={{
           code: "",
           title: "",
-          instructor: user.role === "Instructor" ? user.name : "",
+          instructor: isInstructor(user) ? user.name : "",
           department: user.department || "",
           description: "",
           image: "",
