@@ -5,8 +5,8 @@ import Review from "./models/Review.js";
 import { SEED_COURSES, SEED_REVIEWS } from "./seedData.js";
 
 const SEED_USERS = [
-  { name: "Sara Student", email: "student@uni.edu.eg", password: "123456", role: "Student", department: "Computer Science" },
-  { name: "Dr. Omar Salah", email: "instructor@uni.edu.eg", password: "123456", role: "Instructor", department: "Computer Science" }
+  { name: "Sara Student", email: "student@uni.edu.eg", password: "123456", role: "student", department: "Computer Science" },
+  { name: "Dr. Omar Salah", email: "instructor@uni.edu.eg", password: "123456", role: "instructor", department: "Computer Science" }
 ];
 
 export default async function seedAll() {
