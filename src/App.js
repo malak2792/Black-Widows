@@ -18,6 +18,7 @@ import CourseDetails from "./components/CourseDetails";
 import CreateCourse from "./components/CreateCourse";
 import UpdateCourse from "./components/UpdateCourse";
 import Cart from "./components/Cart";
+import ResultsDashboard from "./components/ResultsDashboard";
 import { getCart, updateProfile } from "./utils/storageApi";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -33,6 +34,7 @@ const TAB_PATHS = {
   register: "/register",
   login: "/login",
   profile: "/profile",
+  results: "/results",
 };
 
 // صفحه تفاصيل الكورس: بنجيب الـ id من اللينك
@@ -121,6 +123,7 @@ function AppContent() {
     path === "/" ||
     path === "/courses" ||
     path === "/cart" ||
+    path === "/results" ||
     (path.startsWith("/courses/") &&
       path !== "/courses/new" &&
       !path.endsWith("/edit"));
@@ -148,6 +151,16 @@ function AppContent() {
           >
             Courses
           </NavLink>
+          {isInstructor(currentUser) && (
+            <NavLink
+              to="/results"
+              className={({ isActive }) =>
+                `nav-btn ${isActive ? "active" : ""}`
+              }
+            >
+              Results
+            </NavLink>
+          )}
           {/* السله للطالب والزائر بس (الدكتور مش بيستخدمها) */}
           {(!currentUser || isStudent(currentUser)) && (
             <NavLink
@@ -260,6 +273,14 @@ function AppContent() {
                   onOpenCourse={handleOpenCourse}
                   onCartChange={refreshCart}
                   onNavigate={handleNavigate}
+                />
+                <Route
+                  path="/results"
+                  element={
+                    <ProtectedRoute roles={["instructor", "admin"]}>
+                      <ResultsDashboard />
+                    </ProtectedRoute>
+                  }
                 />
               </ProtectedRoute>
             }

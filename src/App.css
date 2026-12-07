@@ -973,6 +973,70 @@ body {
   border-color: #dc2626;
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
 }
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.result-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.result-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.result-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.result-count strong {
+  color: #1e40af;
+  font-size: 22px;
+}
+
+.result-rating {
+  margin: 14px 0;
+}
+
+.distribution-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.distribution-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 24px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.distribution-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+}
+
+.distribution-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: #2563eb;
+}
 /* ================= أزرار الكارت (View Details + Add to Cart) ================= */
 
 /* الزراير تحت بعض في آخر الكارت */

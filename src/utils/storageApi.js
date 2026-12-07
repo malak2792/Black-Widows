@@ -85,3 +85,8 @@ export const getCart = async () => {
 
 export const saveCart = (email, courseIds) =>
   request("put", "/cart", { courseIds });
+
+export const getCourseStats = async () => {
+  const data = await request("get", "/stats/courses");
+  return data.stats || [];
+};
