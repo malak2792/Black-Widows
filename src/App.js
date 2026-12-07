@@ -268,21 +268,21 @@ function AppContent() {
           <Route
             path="/cart"
             element={
-              <ProtectedRoute roles={["student"]}>
+              <ProtectedRoute allowedRoles={["student"]}>
                 <Cart
                   user={currentUser}
                   onOpenCourse={handleOpenCourse}
                   onCartChange={refreshCart}
                   onNavigate={handleNavigate}
                 />
-                <Route
-                  path="/results"
-                  element={
-                    <ProtectedRoute roles={["instructor", "admin"]}>
-                      <ResultsDashboard />
-                    </ProtectedRoute>
-                  }
-                />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/results"
+            element={
+              <ProtectedRoute allowedRoles={["instructor", "admin"]}>
+                <ResultsDashboard />
               </ProtectedRoute>
             }
           />

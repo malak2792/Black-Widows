@@ -47,12 +47,14 @@ export default async function seedAll() {
   for (const legacyUser of legacyUsers) {
     const profileExists = await Profile.exists({ user: legacyUser._id });
     if (!profileExists) {
+      const fullName = (
+        legacyUser.fullName ||
+        legacyUser.name ||
+        String(legacyUser.email || "User").split("@")[0]
+      ).trim();
       await Profile.create({
         user: legacyUser._id,
-        fullName:
-          legacyUser.fullName ||
-          legacyUser.name ||
-          String(legacyUser.email || "User").split("@")[0],
+        fullName: fullName.length < 2 ? `${fullName} User`.trim() : fullName,
         department: legacyUser.department,
         avatar: legacyUser.avatar || legacyUser.image,
       });

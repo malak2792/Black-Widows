@@ -68,8 +68,6 @@ function Reviews({ courseId, user, onChange }) {
     setSubmitting(true);
     try {
       await addReview(courseId, {
-        userEmail: user.email,
-        userName: user.name,
         rating,
         comment: comment.trim(),
         anonymous,
@@ -195,14 +193,19 @@ function Reviews({ courseId, user, onChange }) {
       ) : (
         <div className="review-list">
           {sorted.map((review) => {
-            const isMine =
-              user &&
-              review.userEmail.toLowerCase() === user.email.toLowerCase();
+            const reviewEmail = review.userEmail?.toLowerCase();
+            const userEmail = user?.email?.toLowerCase();
+            const isMine = Boolean(
+              reviewEmail && userEmail && reviewEmail === userEmail
+            );
+            const authorName = review.anonymous
+              ? "Anonymous student"
+              : review.userName?.trim() || "Anonymous student";
             return (
               <div className="review-item" key={review.id}>
                 <div className="review-header">
                   <span className="review-author">
-                    {review.anonymous ? "Anonymous student" : review.userName}
+                    {authorName}
                     {isMine && " (you)"}
                   </span>
                   <span className="review-date">
