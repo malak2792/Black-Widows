@@ -9,7 +9,7 @@ const courseSchema = new mongoose.Schema(
     department: { type: String, required: true, trim: true },
     description: { type: String, default: "", trim: true },
     image: { type: String, default: "" },
-    createdBy: { type: String, default: "" },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
   {
     timestamps: true,

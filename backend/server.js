@@ -5,6 +5,10 @@ import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import courseRoutes from "./routes/courses.js";
 import uploadRoutes, { UPLOADS_DIR } from "./routes/upload.js";
+import enrollmentRoutes from "./routes/enrollments.js";
+import surveyRoutes from "./routes/surveys.js";
+import feedbackRoutes from "./routes/feedback.js";
+import cartRoutes from "./routes/cart.js";
 import seedAll from "./seed.js";
 import { connectDatabase } from "./config/db.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
@@ -17,7 +21,15 @@ const app = express();
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
+      const allowed = String(process.env.CLIENT_ORIGINS || "")
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+      if (
+        !origin ||
+        allowed.includes(origin) ||
+        /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+      ) {
         return callback(null, true);
       }
       callback(new Error("Not allowed by CORS"));
@@ -29,6 +41,10 @@ app.use("/uploads", express.static(UPLOADS_DIR));
 app.use("/api", authRoutes);
 app.use("/api", uploadRoutes);
 app.use("/api", courseRoutes);
+app.use("/api", enrollmentRoutes);
+app.use("/api", surveyRoutes);
+app.use("/api", feedbackRoutes);
+app.use("/api", cartRoutes);
 
 app.get("/", (req, res) => {
   res.send("Backend server for Course Feedback System is running!");

@@ -2,7 +2,7 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-import { protect } from "../middleware/auth.js";
+import { protect, allowRoles } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -109,6 +109,53 @@ router.put("/users/me", protect, async (req, res, next) => {
     const changes = {};
     allowed.forEach((field) => {
       if (req.body[field] !== undefined) changes[field] = req.body[field];
+    });
+
+    router.get("/users", protect, allowRoles("admin"), async (req, res, next) => {
+      try {
+        const users = await User.find().sort({ createdAt: -1 });
+        res.json({
+          success: true,
+          message: "Users retrieved",
+          data: { users: users.map((user) => toSafe(user)) },
+        });
+      } catch (error) {
+        next(error);
+      }
+    });
+
+    router.put("/users/:id", protect, allowRoles("admin"), async (req, res, next) => {
+      try {
+        const allowed = ["name", "email", "role", "department", "universityId", "image"];
+        const changes = {};
+        allowed.forEach((field) => {
+          if (req.body[field] !== undefined) changes[field] = req.body[field];
+        });
+        if (changes.role) {
+          changes.role = String(changes.role).toLowerCase();
+          if (!["student", "instructor", "admin"].includes(changes.role)) {
+            return res.status(400).json({
+              success: false,
+              message: "Invalid role",
+              data: null,
+            });
+          }
+        }
+        const user = await User.findByIdAndUpdate(req.params.id, changes, {
+          new: true,
+          runValidators: true,
+        });
+        if (!user) {
+          return res.status(404).json({ success: false, message: "User not found", data: null });
+        }
+        res.json({
+          success: true,
+          message: "User updated",
+          data: { user: toSafe(user) },
+        });
+      } catch (error) {
+        next(error);
+      }
     });
 
     // الصورة لازم تكون لينك او فاضيه (يعني حذف الصورة)
