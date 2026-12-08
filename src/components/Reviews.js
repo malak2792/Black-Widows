@@ -3,13 +3,15 @@ import StarRating from "./StarRating";
 import {
   getReviewsByCourse,
   addReview,
-  deleteReview,
+  getMyReview,
+  deleteMyReview,
 } from "../utils/storageApi";
 import { isStudent } from "../utils/roles";
 
 // تقييمات الكورس: اضافه + عرض (طالب واحد = تقييم واحد)
 function Reviews({ courseId, user, onChange }) {
   const [reviews, setReviews] = useState([]);
+  const [myReview, setMyReview] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [version, setVersion] = useState(0);
 
@@ -20,12 +22,19 @@ function Reviews({ courseId, user, onChange }) {
   const [isError, setIsError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // هات تقييمات الكورس من الباك (وتتحدث بعد اي اضافه او حذف)
+  const isStudentUser = !!user && isStudent(user);
+
+  // هات تقييمات الكورس + تقييمي انا (وتتحدث بعد اي اضافه او حذف)
   useEffect(() => {
     let cancelled = false;
-    getReviewsByCourse(courseId)
-      .then((list) => {
-        if (!cancelled) setReviews(list);
+    Promise.all([
+      getReviewsByCourse(courseId),
+      isStudentUser ? getMyReview(courseId).catch(() => null) : Promise.resolve(null),
+    ])
+      .then(([list, mine]) => {
+        if (cancelled) return;
+        setReviews(list);
+        setMyReview(mine);
       })
       .catch(console.error)
       .finally(() => {
@@ -34,7 +43,7 @@ function Reviews({ courseId, user, onChange }) {
     return () => {
       cancelled = true;
     };
-  }, [courseId, version]);
+  }, [courseId, version, isStudentUser]);
 
   const reloadAll = () => {
     setVersion((n) => n + 1); // حدّث القايمه دي
@@ -45,10 +54,6 @@ function Reviews({ courseId, user, onChange }) {
   const sorted = [...reviews].sort(
     (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
   );
-
-  const isStudentUser = !!user && isStudent(user);
-  // هل الطالب قيّم الكورس قبل كده
-  const myReview = null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -92,7 +97,7 @@ function Reviews({ courseId, user, onChange }) {
   const handleDeleteMine = async () => {
     if (!window.confirm("Delete your review?")) return;
     try {
-      await deleteReview(myReview.id);
+      await deleteMyReview(courseId);
       setIsError(false);
       setMessage("Your review was deleted.");
       reloadAll();
@@ -193,10 +198,8 @@ function Reviews({ courseId, user, onChange }) {
       ) : (
         <div className="review-list">
           {sorted.map((review) => {
-            const reviewEmail = review.userEmail?.toLowerCase();
-            const userEmail = user?.email?.toLowerCase();
             const isMine = Boolean(
-              reviewEmail && userEmail && reviewEmail === userEmail
+              myReview && String(review.id) === String(myReview.id)
             );
             const authorName = review.anonymous
               ? "Anonymous student"

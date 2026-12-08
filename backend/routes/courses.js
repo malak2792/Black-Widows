@@ -186,5 +186,49 @@ router.delete("/reviews/:id", protect, async (req, res, next) => {
     next(error);
   }
 });
+// الطالب يجيب تقييمه هو على كورس معين
+router.get("/my-review/:courseId", protect, allowRoles("student"), async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.courseId)) {
+      return res.status(400).json({ success: false, message: "Invalid course ID", data: null });
+    }
+    const review = await Review.findOne({ student: req.user._id, courseId: req.params.courseId });
+    res.json({
+      success: true,
+      message: "Your review retrieved",
+      data: {
+        review: review
+          ? {
+              id: review._id,
+              rating: review.rating,
+              comment: review.comment,
+              anonymous: review.anonymous,
+              createdAt: review.createdAt,
+            }
+          : null,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
+// الطالب يمسح تقييمه عشان يكتب واحد جديد
+router.delete("/my-review/:courseId", protect, allowRoles("student"), async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.courseId)) {
+      return res.status(400).json({ success: false, message: "Invalid course ID", data: null });
+    }
+    const deleted = await Review.findOneAndDelete({
+      student: req.user._id,
+      courseId: req.params.courseId,
+    });
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: "Review not found", data: null });
+    }
+    res.json({ success: true, message: "Review deleted", data: null });
+  } catch (error) {
+    next(error);
+  }
+});
 export default router;

@@ -69,6 +69,14 @@ export const addReview = (courseId, review) =>
 export const deleteReview = (reviewId) =>
   api.delete(`/reviews/${reviewId}`);
 
+export const getMyReview = async (courseId) => {
+  const data = await request("get", `/my-review/${courseId}`);
+  return data.review;
+};
+
+export const deleteMyReview = (courseId) =>
+  api.delete(`/my-review/${courseId}`);
+
 // حساب المتوسط من قايمة تقييمات جاهزه (من غير طلبات)
 export const calcStats = (reviews) => {
   if (reviews.length === 0) return { average: 0, count: 0 };

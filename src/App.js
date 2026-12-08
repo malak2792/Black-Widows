@@ -152,6 +152,8 @@ function AppContent() {
           >
             Courses
           </NavLink>
+
+          {/* نتائج التقييمات تظهر للمدرسين والأدمن بس */}
           {isInstructor(currentUser) && (
             <NavLink
               to="/results"
@@ -162,7 +164,8 @@ function AppContent() {
               Results
             </NavLink>
           )}
-          {/* السله للطالب والزائر بس (الدكتور مش بيستخدمها) */}
+
+          {/* السله تظهر للزائر والطالب */}
           {(!currentUser || isStudent(currentUser)) && (
             <NavLink
               to="/cart"
@@ -173,7 +176,8 @@ function AppContent() {
               Cart ({cartCount})
             </NavLink>
           )}
-          {/* Register و Login يظهروا للزائر بس */}
+
+          {/* Register و Login يظهروا للزائر بس قبل اللوج إن */}
           {!currentUser && (
             <>
               <NavLink
@@ -194,12 +198,18 @@ function AppContent() {
               </NavLink>
             </>
           )}
-          <NavLink
-            to="/profile"
-            className={({ isActive }) => `nav-btn ${isActive ? "active" : ""}`}
-          >
-            Profile
-          </NavLink>
+
+          {/* البروفايل يظهر بعد اللوج إن بس */}
+          {currentUser && (
+            <NavLink
+              to="/profile"
+              className={({ isActive }) =>
+                `nav-btn ${isActive ? "active" : ""}`
+              }
+            >
+              Profile
+            </NavLink>
+          )}
         </nav>
       </header>
 

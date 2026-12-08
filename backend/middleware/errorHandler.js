@@ -5,16 +5,15 @@ export function notFound(req, res, next) {
     data: null,
   });
 }
-
 export function errorHandler(error, req, res, next) {
   if (error.code === 11000) {
+    console.log("DUPLICATE:", error.keyPattern, error.keyValue);
     return res.status(409).json({
       success: false,
       message: "A record with this value already exists",
       data: null,
     });
   }
-
   if (error.name === "ValidationError") {
     return res.status(400).json({
       success: false,
