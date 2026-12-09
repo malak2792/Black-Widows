@@ -97,13 +97,7 @@ function Login({ onLoginSuccess, onSwitchToRegister }) {
         </button>
       </form>
 
-      <div className="demo-box">
-        Student: <strong>student@uni.edu.eg</strong> /{" "}
-        <strong>123456</strong>
-        <br />
-        Instructor: <strong>instructor@uni.edu.eg</strong> /{" "}
-        <strong>123456</strong>
-      </div>
+      
 
       <p className="switch-text">
         Don&apos;t have an account?{" "}
